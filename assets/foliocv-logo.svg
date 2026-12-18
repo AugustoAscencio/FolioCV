@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 48" role="img" aria-labelledby="title">
+  <title id="title">FolioCV</title>
+  <rect width="48" height="48" rx="13" fill="#123f67"/>
+  <path d="M14 10h14l7 7v21H14z" fill="#fff"/>
+  <path d="M28 10v8h7" fill="#bfe7dc"/>
+  <path d="M20 20h10v3H20zm0 6h10v3H20zm0 6h7v3h-7z" fill="#1e8a76"/>
+  <path d="M14 10h5v28h-5z" fill="#d3a83e" opacity=".92"/>
+  <text x="58" y="34" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="-1" fill="#123f67">Folio<tspan fill="#1e8a76">CV</tspan></text>
+</svg>

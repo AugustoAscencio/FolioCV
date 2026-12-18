@@ -1,0 +1,13 @@
+{
+  "name": "FolioCV",
+  "short_name": "FolioCV",
+  "description": "A private, multilingual CV editor that works offline.",
+  "start_url": "./index.html#/library",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2f5",
+  "theme_color": "#123f67",
+  "icons": [
+    { "src": "assets/foliocv-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
