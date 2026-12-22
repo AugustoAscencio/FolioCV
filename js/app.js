@@ -11,7 +11,11 @@
   const app = document.getElementById('app');
   const languageSelect = document.getElementById('ui-language');
   const importInput = document.getElementById('import-file');
+  const importReplaceInput = document.getElementById('import-replace-file');
+  const masterPhotoInput = document.getElementById('master-photo-file');
+  const modalRoot = document.getElementById('modal-root');
   const toastRegion = document.getElementById('toast-region');
+
   let language = safeStoredLanguage();
   let records = [];
   let currentRecord = null;
@@ -23,6 +27,30 @@
   let saveTimer = null;
   let previewTimer = null;
   let resizeObserver = null;
+  let keepPhotoOnImport = false;
+  let savedMasterPhoto = null;
+  let settingsLoaded = false;
+
+  async function loadStudioSettings() {
+    if (settingsLoaded || !FolioStore.getSetting) return;
+    settingsLoaded = true;
+    try {
+      const keep = await FolioStore.getSetting('keepPhotoOnImport');
+      const photo = await FolioStore.getSetting('masterPhoto');
+      keepPhotoOnImport = Boolean(keep);
+      if (typeof photo === 'string' && safeImageSource(photo)) savedMasterPhoto = photo;
+    } catch (_) { /* ignore */ }
+  }
+
+  async function persistKeepPhoto(enabled) {
+    keepPhotoOnImport = Boolean(enabled);
+    if (FolioStore.setSetting) await FolioStore.setSetting('keepPhotoOnImport', keepPhotoOnImport);
+  }
+
+  async function persistMasterPhoto(dataUrl) {
+    savedMasterPhoto = dataUrl && safeImageSource(dataUrl) ? dataUrl : null;
+    if (FolioStore.setSetting) await FolioStore.setSetting('masterPhoto', savedMasterPhoto);
+  }
 
   function safeStoredLanguage() {
     let value = '';
@@ -37,7 +65,7 @@
   }
   function safeImageSource(value) {
     const source = value && typeof value === 'object' ? String(value.dataUrl || value.data || value.src || '') : String(value || '');
-    return /^data:image\/(?:png|jpe?g);base64,[a-z\d+/=\s]+$/i.test(source) ? source : '';
+    return /^data:image\/(?:png|jpe?g|webp);base64,[a-z\d+/=\s]+$/i.test(source) ? source : '';
   }
   function icon(name) {
     const paths = {
@@ -52,7 +80,8 @@
       print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
       json: '<path d="M8 3H5v18h3m8-18h3v18h-3M9 9l-2 3 2 3m6-6 2 3-2 3"/>',
       file: '<path d="M6 2h8l4 4v16H6zM14 2v5h5M9 12h6M9 16h6"/>',
-      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      close: '<path d="M18 6 6 18M6 6l12 12"/>'
     };
     return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.file}</svg>`;
   }
@@ -131,6 +160,7 @@
   }
 
   async function renderLibrary() {
+    await loadStudioSettings();
     currentRecord = null;
     editorController = null;
     if (resizeObserver) resizeObserver.disconnect();
@@ -154,6 +184,8 @@
             <button class="btn btn-hero-primary" id="create-button">${icon('plus')}${esc(t('newCv'))}</button>
             <button class="btn btn-hero-secondary" id="sample-hero-button">${icon('file')}${esc(t('loadSample'))}</button>
             <button class="btn btn-hero-secondary" id="import-button">${icon('upload')}${esc(t('importJson'))}</button>
+            <button class="btn btn-hero-secondary" id="download-format-btn">${icon('json')}${esc(t('downloadJsonFormat'))}</button>
+            <button class="btn btn-hero-secondary" id="json-studio-btn">${esc(t('jsonStudio'))}</button>
           </div>
         </div>
         <div class="studio-hero__templates">
@@ -168,16 +200,17 @@
       <footer class="studio-footer">
         <span>OpenPass CV · MIT License · 100% Client-Side</span>
         <div class="studio-footer-links">
-          <a href="https://github.com/AugustoAscencio/FolioCV" target="_blank" rel="noopener noreferrer">OpenPass CV GitHub</a>
+          <a href="https://github.com/AugustoAscencio/OpenPass-CV" target="_blank" rel="noopener noreferrer">OpenPass CV GitHub</a>
           <a href="https://github.com/AugustoAscencio/Skill-Cloner-webs-" target="_blank" rel="noopener noreferrer">MirrorCraft Web-Cloner Skill</a>
         </div>
       </footer>
     </div>`;
     document.getElementById('create-button')?.addEventListener('click', () => createNewCv('classic'));
     document.getElementById('empty-create')?.addEventListener('click', () => createNewCv('classic'));
-    document.getElementById('sample-button')?.addEventListener('click', loadSampleCv);
     document.getElementById('sample-hero-button')?.addEventListener('click', loadSampleCv);
     document.getElementById('import-button')?.addEventListener('click', () => importInput.click());
+    document.getElementById('download-format-btn')?.addEventListener('click', downloadJsonFormat);
+    document.getElementById('json-studio-btn')?.addEventListener('click', openJsonStudioModal);
     app.querySelectorAll('[data-quick-template]').forEach(btn => btn.addEventListener('click', () => createNewCv(btn.dataset.quickTemplate)));
     document.getElementById('library-search')?.addEventListener('input', event => { app.dataset.query = event.target.value; renderLibrary(); document.getElementById('library-search')?.focus(); });
     app.querySelectorAll('.cv-card').forEach(card => card.addEventListener('click', event => {
@@ -220,11 +253,18 @@
     await FolioStore.remove(id);
     await renderLibrary();
   }
-  async function exportCv(id) {
+  function downloadJsonFormat() {
+    const template = FolioModel.createJsonFormatTemplate(language);
+    downloadBlob(new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' }), `openpass-cv-format-${language}.json`);
+    toast(t('jsonFormatDownloaded'));
+  }
+  async function exportCv(id, options = {}) {
     const record = id ? await FolioStore.get(id) : currentRecord;
     if (!record) return;
-    const payload = { format: 'OpenPassCV', compatibleWith: ['FolioCV', 'Europass'], version: 2, name: record.name, exportedAt: new Date().toISOString(), cv: record.cv };
-    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), FolioPDF.safeFilename(record.name) + '.json');
+    const cvData = options.stripImages ? FolioModel.stripImages(record.cv) : record.cv;
+    const payload = { format: 'OpenPassCV', compatibleWith: ['FolioCV', 'Europass'], version: 2, name: record.name, exportedAt: new Date().toISOString(), cv: cvData };
+    const suffix = options.stripImages ? '-ai-clean' : '';
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), FolioPDF.safeFilename(record.name) + suffix + '.json');
   }
   function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
@@ -234,7 +274,97 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function applyPhotoRetention(cv, fallbackPhoto) {
+    if (!keepPhotoOnImport) return cv;
+    const photoToKeep = safeImageSource(fallbackPhoto) || safeImageSource(savedMasterPhoto);
+    if (photoToKeep) {
+      cv.profilePicture = photoToKeep;
+      cv.profile.profilePicture = photoToKeep;
+    }
+    return cv;
+  }
+
+  function closeModal() {
+    modalRoot.replaceChildren();
+  }
+
+  function openJsonStudioModal() {
+    const activePhoto = safeImageSource(savedMasterPhoto) || safeImageSource(currentRecord?.cv?.profilePicture);
+    const hasCurrentCvPhoto = Boolean(currentRecord && safeImageSource(currentRecord.cv.profilePicture));
+    modalRoot.innerHTML = `<div class="modal-backdrop" id="json-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="json-modal-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="json-modal-title">${esc(t('jsonStudioTitle'))}</h2>
+          <button type="button" class="btn btn-small btn-ghost btn-icon" id="close-json-modal" aria-label="${esc(t('close'))}">${icon('close')}</button>
+        </div>
+        <p class="modal-desc">${esc(t('jsonStudioDesc'))}</p>
+        <section class="modal-section">
+          <h3>${esc(t('jsonFormatTitle'))}</h3>
+          <p class="form-hint">${esc(t('jsonFormatHint'))}</p>
+          <div class="button-row">
+            <button type="button" class="btn btn-small btn-primary" id="modal-download-format">${icon('download')}${esc(t('downloadJsonFormat'))}</button>
+            ${currentRecord ? `<button type="button" class="btn btn-small btn-secondary" id="modal-export-clean">${icon('json')}${esc(t('exportJsonNoImages'))}</button>
+            <button type="button" class="btn btn-small btn-secondary" id="modal-export-full">${icon('json')}${esc(t('exportJsonWithImages'))}</button>` : ''}
+          </div>
+        </section>
+        <section class="modal-section">
+          <h3>${esc(t('photoRetentionTitle'))}</h3>
+          <div class="master-photo-row">
+            <div class="master-photo-thumb">${activePhoto ? `<img src="${esc(activePhoto)}" alt="${esc(t('savedMasterPhoto'))}">` : '<span aria-hidden="true">◎</span>'}</div>
+            <div>
+              <strong>${esc(t('savedMasterPhoto'))}</strong>
+              <p class="form-hint">${esc(activePhoto ? 'PNG / JPEG / WebP' : t('noSavedPhoto'))}</p>
+              <div class="button-row">
+                <button type="button" class="btn btn-small btn-secondary" id="modal-upload-photo">${esc(t('uploadMasterPhoto'))}</button>
+                ${hasCurrentCvPhoto ? `<button type="button" class="btn btn-small btn-secondary" id="modal-use-current-photo">${esc(t('useCurrentPhoto'))}</button>` : ''}
+                ${savedMasterPhoto ? `<button type="button" class="btn btn-small btn-ghost" id="modal-clear-photo">${esc(t('clearMasterPhoto'))}</button>` : ''}
+              </div>
+            </div>
+          </div>
+          <label class="checkbox-field"><input type="checkbox" id="modal-keep-photo" ${keepPhotoOnImport ? 'checked' : ''}><span>${esc(t('keepPhotoLabel'))}</span></label>
+          <p class="form-hint" style="margin-top:6px">${esc(t('keepPhotoHint'))}</p>
+          <div class="button-row" style="margin-top:12px">
+            <button type="button" class="btn btn-small btn-secondary" id="modal-import-batch">${icon('upload')}${esc(t('importBatchJson'))}</button>
+            ${currentRecord ? `<button type="button" class="btn btn-small btn-primary" id="modal-import-replace">${icon('upload')}${esc(t('importIntoCurrent'))}</button>` : ''}
+          </div>
+        </section>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-small btn-ghost" id="modal-done-btn">${esc(t('close'))}</button>
+        </div>
+      </div>
+    </div>`;
+
+    document.getElementById('close-json-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-done-btn').addEventListener('click', closeModal);
+    document.getElementById('json-modal-backdrop').addEventListener('click', e => { if (e.target.id === 'json-modal-backdrop') closeModal(); });
+    document.getElementById('modal-download-format').addEventListener('click', downloadJsonFormat);
+    document.getElementById('modal-export-clean')?.addEventListener('click', () => exportCv(null, { stripImages: true }));
+    document.getElementById('modal-export-full')?.addEventListener('click', () => exportCv(null, { stripImages: false }));
+    document.getElementById('modal-upload-photo').addEventListener('click', () => masterPhotoInput.click());
+    document.getElementById('modal-use-current-photo')?.addEventListener('click', async () => {
+      const pic = safeImageSource(currentRecord?.cv?.profilePicture);
+      if (!pic) return;
+      await persistMasterPhoto(pic);
+      toast(t('masterPhotoSaved'));
+      openJsonStudioModal();
+    });
+    document.getElementById('modal-clear-photo')?.addEventListener('click', async () => {
+      await persistMasterPhoto(null);
+      openJsonStudioModal();
+    });
+    document.getElementById('modal-keep-photo').addEventListener('change', async e => {
+      await persistKeepPhoto(e.target.checked);
+      if (e.target.checked && !savedMasterPhoto && currentRecord?.cv?.profilePicture) {
+        await persistMasterPhoto(currentRecord.cv.profilePicture);
+        openJsonStudioModal();
+      }
+    });
+    document.getElementById('modal-import-batch').addEventListener('click', () => { closeModal(); importInput.click(); });
+    document.getElementById('modal-import-replace')?.addEventListener('click', () => { closeModal(); importReplaceInput.click(); });
+  }
+
   async function openEditor(id) {
+    await loadStudioSettings();
     const record = await FolioStore.get(id);
     if (!record) { location.hash = '/library'; return; }
     currentRecord = record;
@@ -253,6 +383,7 @@
       <div class="editor-tabs" role="tablist"><button class="editor-tab ${activeTab === 'edit' ? 'active' : ''}" data-tab="edit" role="tab">${esc(t('edit'))}</button><button class="editor-tab ${activeTab === 'design' ? 'active' : ''}" data-tab="design" role="tab">${esc(t('design'))}</button></div>
       <div class="editor-topbar-actions">
         <button class="btn btn-small btn-ghost" id="toggle-preview">${icon('eye')}${esc(t(previewVisible ? 'hidePreview' : 'showPreview'))}</button>
+        <button class="btn btn-small btn-secondary" id="json-studio-btn">${icon('json')}${esc(t('jsonStudio'))}</button>
         <button class="btn btn-small btn-secondary" id="export-json">${icon('json')}${esc(t('exportJson'))}</button>
         <button class="btn btn-small btn-secondary" id="print-pdf">${icon('print')}${esc(t('printPdf'))}</button>
         <button class="btn btn-small btn-primary" id="download-pdf">${icon('download')}${esc(t('downloadPdf'))}</button>
@@ -279,6 +410,7 @@
       fitPreview();
     }));
     document.getElementById('toggle-preview').addEventListener('click', () => { previewVisible = !previewVisible; renderEditor(); });
+    document.getElementById('json-studio-btn').addEventListener('click', openJsonStudioModal);
     document.getElementById('export-json').addEventListener('click', () => exportCv());
     document.getElementById('print-pdf').addEventListener('click', () => FolioPDF.printPdf(currentRecord.cv, language, currentRecord.name));
     document.getElementById('download-pdf').addEventListener('click', downloadCurrentPdf);
@@ -457,24 +589,99 @@
       renderEditor();
     } else await renderLibrary();
   });
-  importInput.addEventListener('change', async () => {
-    const file = importInput.files[0];
-    importInput.value = '';
+
+  masterPhotoInput.addEventListener('change', () => {
+    const file = masterPhotoInput.files[0];
+    masterPhotoInput.value = '';
     if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 2097152) {
+      toast('PNG / JPEG / WebP · max. 2 MiB', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      await persistMasterPhoto(reader.result);
+      await persistKeepPhoto(true);
+      toast(t('masterPhotoSaved'));
+      openJsonStudioModal();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  importInput.addEventListener('change', async () => {
+    await loadStudioSettings();
+    const files = Array.from(importInput.files || []);
+    importInput.value = '';
+    if (!files.length) return;
+    const created = [];
+    for (const file of files) {
+      try {
+        const payload = JSON.parse(await file.text());
+        const source = payload.cv || payload;
+        if (!source.profile || !source.template) throw new Error('Invalid document');
+        const cv = FolioModel.normalize(source);
+        cv.id = FolioModel.uid();
+        cv.profile.language = FolioI18n.language(cv.profile.language || language);
+        applyPhotoRetention(cv, currentRecord?.cv?.profilePicture);
+        const personal = cv.profile.personalInformation || {};
+        const derivedName = [personal.firstName, personal.lastName].filter(Boolean).join(' ');
+        const record = await FolioStore.put(FolioModel.createLibraryRecord(cv, payload.name || derivedName || file.name.replace(/\.json$/i, '')));
+        created.push(record);
+      } catch (_) {
+        toast(t('importError'), 'error', 6000);
+        return;
+      }
+    }
+    if (created.length === 1) {
+      closeModal();
+      toast(t('importSuccess'));
+      location.hash = `/editor/${created[0].id}`;
+    } else if (created.length > 1) {
+      closeModal();
+      toast(`${created.length} ${t('batchImported')}`);
+      await renderLibrary();
+    }
+  });
+
+  importReplaceInput.addEventListener('change', async () => {
+    await loadStudioSettings();
+    const file = importReplaceInput.files[0];
+    importReplaceInput.value = '';
+    if (!file || !currentRecord) return;
     try {
       const payload = JSON.parse(await file.text());
       const source = payload.cv || payload;
       if (!source.profile || !source.template) throw new Error('Invalid document');
+      const prevPhoto = currentRecord.cv.profilePicture;
+      const prevSig = currentRecord.cv.template?.closingStatement?.signature;
       const cv = FolioModel.normalize(source);
-      cv.id = FolioModel.uid();
+      cv.id = currentRecord.cv.id;
       cv.profile.language = FolioI18n.language(cv.profile.language || language);
-      const personal = cv.profile.personalInformation || {};
-      const derivedName = [personal.firstName, personal.lastName].filter(Boolean).join(' ');
-      const record = await FolioStore.put(FolioModel.createLibraryRecord(cv, payload.name || derivedName || file.name.replace(/\.json$/i, '')));
+      applyPhotoRetention(cv, prevPhoto);
+      if (keepPhotoOnImport && prevSig && cv.template?.closingStatement && !cv.template.closingStatement.signature) {
+        cv.template.closingStatement.signature = prevSig;
+      }
+      currentRecord.cv = cv;
+      if (payload.name) currentRecord.name = String(payload.name).slice(0, 99);
+      await saveCurrent();
+      closeModal();
       toast(t('importSuccess'));
-      location.hash = `/editor/${record.id}`;
-    } catch (_) { toast(t('importError'), 'error', 6000); }
+      renderEditor();
+    } catch (_) {
+      toast(t('importError'), 'error', 6000);
+    }
   });
+
+  window.addEventListener('openpass:keep-photo-changed', async event => {
+    const { keep, photo } = event.detail || {};
+    await persistKeepPhoto(Boolean(keep));
+    if (keep && photo) await persistMasterPhoto(photo);
+  });
+  window.addEventListener('openpass:photo-uploaded', async event => {
+    const photo = event.detail?.photo;
+    if (photo && (keepPhotoOnImport || !savedMasterPhoto)) await persistMasterPhoto(photo);
+  });
+
   window.addEventListener('hashchange', route);
   async function route() {
     const editorMatch = location.hash.match(/^#\/editor\/([a-zA-Z0-9-]+)/);

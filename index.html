@@ -30,7 +30,7 @@
       </div>
       <div class="oss-banner-right">
         <span class="oss-badge" id="oss-private-badge">No account · 100% on-device</span>
-        <a class="oss-link" href="https://github.com/AugustoAscencio/FolioCV" target="_blank" rel="noopener noreferrer" id="oss-repo-link">GitHub</a>
+        <a class="oss-link" href="https://github.com/AugustoAscencio/OpenPass-CV" target="_blank" rel="noopener noreferrer" id="oss-repo-link">GitHub</a>
       </div>
     </div>
   </div>
@@ -61,8 +61,11 @@
   <main id="main-content" tabindex="-1">
     <div id="app" aria-live="polite"></div>
   </main>
+  <div id="modal-root"></div>
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <input type="file" id="import-file" accept="application/json,.json" hidden>
+  <input type="file" id="import-file" accept="application/json,.json" multiple hidden>
+  <input type="file" id="import-replace-file" accept="application/json,.json" hidden>
+  <input type="file" id="master-photo-file" accept="image/png,image/jpeg,image/webp" hidden>
   <noscript><div class="noscript">OpenPass CV needs JavaScript to edit and export your CV. All processing stays on your device.</div></noscript>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

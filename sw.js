@@ -1,4 +1,4 @@
-const CACHE = 'openpass-cv-v2';
+const CACHE = 'openpass-cv-v3';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './styles/app.css', './styles/cv-templates.css',

@@ -2,23 +2,30 @@
 (function (global) {
   'use strict';
   const DB_NAME = 'foliocv';
+  const DB_VERSION = 2;
   const STORE = 'cvs';
+  const SETTINGS_STORE = 'settings';
   const FALLBACK_KEY = 'foliocv.library.v1';
+  const SETTINGS_FALLBACK_PREFIX = 'openpass.setting.';
   let databasePromise = null;
   let useFallback = !global.indexedDB;
   const memory = new Map();
+  const settingsMemory = new Map();
   let fallbackLoaded = false;
 
   function openDatabase() {
     if (useFallback) return Promise.reject(new Error('IndexedDB unavailable'));
     if (!databasePromise) {
       databasePromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
         request.onupgradeneeded = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains(STORE)) {
             const store = db.createObjectStore(STORE, { keyPath: 'id' });
             store.createIndex('updatedAt', 'updatedAt');
+          }
+          if (!db.objectStoreNames.contains(SETTINGS_STORE)) {
+            db.createObjectStore(SETTINGS_STORE, { keyPath: 'key' });
           }
         };
         request.onsuccess = () => resolve(request.result);
@@ -89,6 +96,57 @@
     }
   }
 
+  async function getSetting(key) {
+    if (useFallback) {
+      if (settingsMemory.has(key)) return settingsMemory.get(key);
+      try {
+        const raw = localStorage.getItem(SETTINGS_FALLBACK_PREFIX + key);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          settingsMemory.set(key, parsed);
+          return parsed;
+        }
+      } catch (_) { /* ignore */ }
+      return null;
+    }
+    try {
+      const db = await openDatabase();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(SETTINGS_STORE, 'readonly');
+        const req = tx.objectStore(SETTINGS_STORE).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      useFallback = true;
+      return getSetting(key);
+    }
+  }
+
+  async function setSetting(key, value) {
+    settingsMemory.set(key, value);
+    if (useFallback) {
+      try {
+        if (value === null || value === undefined) localStorage.removeItem(SETTINGS_FALLBACK_PREFIX + key);
+        else localStorage.setItem(SETTINGS_FALLBACK_PREFIX + key, JSON.stringify(value));
+      } catch (_) { /* ignore */ }
+      return value;
+    }
+    try {
+      const db = await openDatabase();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(SETTINGS_STORE, 'readwrite');
+        const store = tx.objectStore(SETTINGS_STORE);
+        const req = (value === null || value === undefined) ? store.delete(key) : store.put({ key, value });
+        req.onsuccess = () => resolve(value);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      useFallback = true;
+      return setSetting(key, value);
+    }
+  }
+
   async function list() {
     const records = await operation('list');
     return (records || []).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -104,5 +162,5 @@
   async function remove(id) { return operation('delete', id); }
   async function clear() { return operation('clear'); }
 
-  global.FolioStore = { list, get, put, remove, clear, get persistent() { return !useFallback || (() => { try { return Boolean(global.localStorage); } catch (_) { return false; } })(); } };
+  global.FolioStore = { list, get, put, remove, clear, getSetting, setSetting, get persistent() { return !useFallback || (() => { try { return Boolean(global.localStorage); } catch (_) { return false; } })(); } };
 })(window);

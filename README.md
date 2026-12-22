@@ -52,6 +52,10 @@
 - **3 Typography Sizes:** Small, Medium, Large (powered by locally bundled **Open Sans** & **Inter** fonts)
 - **Finishing Controls:** Profile photograph, footer badge (`First page`, `Every page`, `None`), page numbers (`Page 1 / N`), closing statement, and handwritten signature upload
 - **Dual PDF Export:** Direct offline high-res **Download PDF** (`html2canvas` + `jsPDF`) and **Print / Vector PDF** (text-selectable browser print)
+- **JSON / AI Studio (Mass CV Production):**
+  - **Download JSON format (`openpass-cv-format-{lang}.json`):** Clean schema + valid template/color/enum guide with zero base64 bloat, ready to feed to any AI agent to generate tailored CV variations.
+  - **Export JSON without images:** Strip `profilePicture` & `signature` for lightweight AI prompts, or export full backups with images.
+  - **Keep Photo on Import:** Save a master profile photo and toggle **"Keep / apply saved photo on JSON import (regardless of JSON image)"** so batch-imported JSONs (with or without images) automatically preserve your photo.
 
 ---
 
@@ -68,12 +72,12 @@ This repository also ships a ready-to-use copy of the skill directly in [`.agent
 ## Quick Start
 
 ### Option 1 — Live Web / GitHub Pages
-Open the deployed GitHub Pages site (`https://augustoascencio.github.io/FolioCV/`).
+Open the deployed GitHub Pages site (`https://augustoascencio.github.io/OpenPass-CV/`).
 
 ### Option 2 — Local Server
 ```bash
-git clone https://github.com/AugustoAscencio/FolioCV.git
-cd FolioCV
+git clone https://github.com/AugustoAscencio/OpenPass-CV.git
+cd OpenPass-CV
 python -m http.server 8080
 ```
 Open `http://localhost:8080`.

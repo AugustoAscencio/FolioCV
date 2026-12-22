@@ -170,5 +170,45 @@
     return Boolean(value);
   }
 
-  global.FolioModel = { SECTION_DEFINITIONS, uid, clone, createEmpty, createSample, createLibraryRecord, normalize, validate, emptyRecord, hasContent };
+  function stripImages(cv) {
+    const clean = clone(cv);
+    if (!clean) return clean;
+    clean.profilePicture = null;
+    if (clean.profile) clean.profile.profilePicture = null;
+    if (clean.template && clean.template.closingStatement) clean.template.closingStatement.signature = null;
+    return clean;
+  }
+
+  function createJsonFormatTemplate(lang = 'en') {
+    const sample = stripImages(createSample());
+    sample.profile.language = ['en', 'es', 'pt'].includes(lang) ? lang : 'en';
+    return {
+      format: 'OpenPassCV',
+      version: 2,
+      _schemaGuide: {
+        description: 'OpenPass CV JSON schema & template (Europass-compatible). Give this file to an AI agent to generate tailored CV variations for mass production.',
+        enums: {
+          'profile.language': ['en', 'es', 'pt'],
+          'profile.preference.dateFormat': ['dd/MM/yyyy', 'd MMM yyyy', 'd/M/yyyy', 'd/M/yy', 'MM/dd/yyyy', 'yyyy/MM/dd'],
+          'profile.personalInformation.sex': ['Male', 'Female', 'Other', 'Do not indicate'],
+          'template.templateName': ['classic', 'sidebar', 'modern', 'timeline', 'cv-formal', 'cv-semi-formal', 'cv-3', 'cv-4'],
+          'template.color': ['none', 'dark-blue', 'light-blue', 'dark-green', 'light-green', 'dark-purple', 'light-purple'],
+          'template.fontSize': ['small', 'medium', 'large'],
+          'template.displayLogo': ['first', 'all', 'none'],
+          cefrLevels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+          learningMode: ['Work based', 'Project based', 'Presential', 'Online', 'Hybrid', 'Blended', 'Research-Lab based'],
+          eqf: ['EQF level 1', 'EQF level 2', 'EQF level 3', 'EQF level 4', 'EQF level 5', 'EQF level 6', 'EQF level 7', 'EQF level 8']
+        },
+        notes: [
+          'Dates accept YYYY, YYYY-MM, or YYYY-MM-DD.',
+          'Rich text fields (personalDescription, mainActivities, description, content) accept plain text or clean HTML (<p>, <ul><li>, <strong>, <em>).',
+          'Set profilePicture to null when generating JSONs in bulk; enable "Keep/apply saved photo on JSON import" in OpenPass CV to attach your photo automatically regardless of what the JSON contains.'
+        ]
+      },
+      name: 'Target Role — Candidate Name',
+      cv: sample
+    };
+  }
+
+  global.FolioModel = { SECTION_DEFINITIONS, uid, clone, createEmpty, createSample, createLibraryRecord, normalize, validate, emptyRecord, hasContent, stripImages, createJsonFormatTemplate };
 })(window);
