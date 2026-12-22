@@ -1,4 +1,4 @@
-/* FolioCV application controller. All document processing remains on-device. */
+/* OpenPass CV application controller. Open-source, offline-first Europass-compatible CV studio. */
 (function () {
   'use strict';
 
@@ -18,6 +18,7 @@
   let editorController = null;
   let activeTab = 'edit';
   let previewVisible = true;
+  let previewZoom = 'fit';
   let previewRenderId = 0;
   let saveTimer = null;
   let previewTimer = null;
@@ -50,7 +51,8 @@
       eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
       print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
       json: '<path d="M8 3H5v18h3m8-18h3v18h-3M9 9l-2 3 2 3m6-6 2 3-2 3"/>',
-      file: '<path d="M6 2h8l4 4v16H6zM14 2v5h5M9 12h6M9 16h6"/>'
+      file: '<path d="M6 2h8l4 4v16H6zM14 2v5h5M9 12h6M9 16h6"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
     };
     return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.file}</svg>`;
   }
@@ -75,7 +77,11 @@
     privacy.innerHTML = '<span aria-hidden="true">●</span> ' + esc(t('offlineReady'));
     document.getElementById('language-label').textContent = t('language');
     document.getElementById('skip-link').textContent = t('skipContent');
-    document.getElementById('brand-link').setAttribute('aria-label', `FolioCV — ${t('library')}`);
+    document.getElementById('brand-link').setAttribute('aria-label', `OpenPass CV — ${t('library')}`);
+    const ossNotice = document.getElementById('oss-notice');
+    if (ossNotice) ossNotice.textContent = t('ossNotice');
+    const ossPrivate = document.getElementById('oss-private-badge');
+    if (ossPrivate) ossPrivate.textContent = t('ossPrivate');
     if (options.persistCurrent && currentRecord) {
       currentRecord.cv.profile.language = language;
       queueSave();
@@ -84,12 +90,35 @@
 
   async function refreshRecords() { records = await FolioStore.list(); }
 
+  function paletteFor(color) {
+    return ({
+      'dark-blue': { bg: '#004B80', fg: '#ffffff', accent: '#004B80' },
+      'light-blue': { bg: '#DCECF6', fg: '#1e293b', accent: '#4D9ACB' },
+      'dark-green': { bg: '#3B9E80', fg: '#ffffff', accent: '#0D5942' },
+      'light-green': { bg: '#CFF0E6', fg: '#1e293b', accent: '#3B9E80' },
+      'dark-purple': { bg: '#5F3772', fg: '#ffffff', accent: '#6C3088' },
+      'light-purple': { bg: '#E9DAF0', fg: '#1e293b', accent: '#6C3088' }
+    })[color] || { bg: '#f1f5f9', fg: '#1e293b', accent: '#64748b' };
+  }
+
+  function templateLabel(tpl) {
+    return ({ classic: t('formal'), sidebar: t('semiFormal'), modern: t('template3'), timeline: t('template4') })[tpl] || t('formal');
+  }
+
   function libraryCard(record) {
     const cv = record.cv;
-    const colour = ({ 'dark-blue': '#8faec7', 'light-blue': '#dcecf6', 'dark-green': '#78b9a4', 'light-green': '#cff0e6', 'dark-purple': '#ae8aba', 'light-purple': '#e9daf0' })[cv.template.color] || '#dfe6ea';
+    const pal = paletteFor(cv.template.color);
+    const tpl = cv.template.templateName || 'classic';
+    const personal = cv.profile.personalInformation || {};
+    const personName = [personal.firstName, personal.lastName].filter(Boolean).join(' ') || record.name;
+    const role = personal.personalMottoLine || '';
     return `<article class="cv-card" data-id="${esc(record.id)}">
       <button class="cv-card-preview btn-ghost" data-action="open" aria-label="${esc(t('open') + ': ' + record.name)}">
-        <span class="mini-page" style="--mini-color:${colour}"><span class="mini-name"></span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="cv-card-tpl-badge">${esc(templateLabel(tpl))}</span>
+        <span class="mini-page tpl-${esc(tpl)}" style="--mini-bg:${pal.bg};--mini-fg:${pal.fg};--mini-accent:${pal.accent}">
+          <span class="mini-head"><span class="mini-person">${esc(personName)}</span>${role ? `<span class="mini-role">${esc(role)}</span>` : ''}</span>
+          <i class="accent"></i><i></i><i></i><i></i><i class="accent"></i><i></i><i></i>
+        </span>
       </button>
       <div class="cv-card-body"><h2 class="cv-card-title" title="${esc(record.name)}">${esc(record.name)}</h2><p class="cv-card-meta">${esc(t('lastEdited'))} · ${esc(formatLibraryDate(record.updatedAt))}</p></div>
       <div class="cv-card-actions">
@@ -105,22 +134,51 @@
     currentRecord = null;
     editorController = null;
     if (resizeObserver) resizeObserver.disconnect();
-    document.title = `FolioCV — ${t('library')}`;
+    document.title = `OpenPass CV — ${t('library')}`;
     await refreshRecords();
     const query = app.dataset.query || '';
     const filtered = records.filter(record => record.name.toLowerCase().includes(query.toLowerCase()));
+    const quickTemplates = [
+      ['classic', t('formal'), 'cv-formal'],
+      ['sidebar', t('semiFormal'), 'cv-semi-formal'],
+      ['modern', t('template3'), 'cv-3'],
+      ['timeline', t('template4'), 'cv-4']
+    ];
     app.innerHTML = `<div class="page-container">
-      <div class="library-heading">
-        <div><p class="eyebrow">FolioCV Studio</p><h1>${esc(t('library'))}</h1><p>${esc(t('tagline'))}</p></div>
-        <div class="button-row"><button class="btn btn-secondary" id="import-button">${icon('upload')}${esc(t('importJson'))}</button><button class="btn btn-primary" id="create-button">${icon('plus')}${esc(t('newCv'))}</button></div>
+      <section class="studio-hero">
+        <div>
+          <span class="studio-hero__eyebrow">MIT Open Source · Europass-Compatible</span>
+          <h1>${esc(t('heroTitle'))}</h1>
+          <p class="studio-hero__desc">${esc(t('heroDesc'))}</p>
+          <div class="button-row">
+            <button class="btn btn-hero-primary" id="create-button">${icon('plus')}${esc(t('newCv'))}</button>
+            <button class="btn btn-hero-secondary" id="sample-hero-button">${icon('file')}${esc(t('loadSample'))}</button>
+            <button class="btn btn-hero-secondary" id="import-button">${icon('upload')}${esc(t('importJson'))}</button>
+          </div>
+        </div>
+        <div class="studio-hero__templates">
+          ${quickTemplates.map(([id, label, code]) => `<button type="button" class="quick-tpl-card" data-quick-template="${id}"><span class="quick-tpl-mini ${id}"></span><span><strong>${esc(t('startWith'))} ${esc(label)}</strong><span>${code} · A4</span></span></button>`).join('')}
+        </div>
+      </section>
+      <div class="library-toolbar">
+        <label class="search-field">${icon('search')}<span class="sr-only">${esc(t('search'))}</span><input id="library-search" type="search" placeholder="${esc(t('search'))}" value="${esc(query)}"></label>
+        <span class="library-count">${records.length} CV${records.length === 1 ? '' : 's'}</span>
       </div>
-      <div class="library-toolbar"><label class="search-field"><span class="sr-only">${esc(t('search'))}</span><input id="library-search" type="search" placeholder="${esc(t('search'))}" value="${esc(query)}"></label><span class="library-count">${records.length} CV${records.length === 1 ? '' : 's'}</span></div>
-      ${records.length === 0 ? `<section class="empty-state"><div class="empty-state-inner"><div class="empty-state-mark">F</div><h2>${esc(t('emptyLibrary'))}</h2><p>${esc(t('emptyLibraryText'))}</p><div class="button-row"><button class="btn btn-primary" id="empty-create">${icon('plus')}${esc(t('createCv'))}</button><button class="btn btn-secondary" id="sample-button">${icon('file')}${esc(t('loadSample'))}</button></div></div></section>` : filtered.length === 0 ? `<section class="empty-state"><div class="empty-state-inner"><h2>${esc(t('noCvs'))}</h2></div></section>` : `<section class="cv-grid">${filtered.map(libraryCard).join('')}</section>`}
+      ${records.length === 0 ? `<section class="empty-state"><div class="empty-state-inner"><div class="empty-state-mark">${icon('file')}</div><h2>${esc(t('emptyLibrary'))}</h2><p>${esc(t('emptyLibraryText'))}</p><div class="button-row"><button class="btn btn-primary" id="empty-create">${icon('plus')}${esc(t('createCv'))}</button></div></div></section>` : filtered.length === 0 ? `<section class="empty-state"><div class="empty-state-inner"><h2>${esc(t('noCvs'))}</h2></div></section>` : `<section class="cv-grid">${filtered.map(libraryCard).join('')}</section>`}
+      <footer class="studio-footer">
+        <span>OpenPass CV · MIT License · 100% Client-Side</span>
+        <div class="studio-footer-links">
+          <a href="https://github.com/AugustoAscencio/FolioCV" target="_blank" rel="noopener noreferrer">OpenPass CV GitHub</a>
+          <a href="https://github.com/AugustoAscencio/Skill-Cloner-webs-" target="_blank" rel="noopener noreferrer">MirrorCraft Web-Cloner Skill</a>
+        </div>
+      </footer>
     </div>`;
-    document.getElementById('create-button')?.addEventListener('click', createNewCv);
-    document.getElementById('empty-create')?.addEventListener('click', createNewCv);
+    document.getElementById('create-button')?.addEventListener('click', () => createNewCv('classic'));
+    document.getElementById('empty-create')?.addEventListener('click', () => createNewCv('classic'));
     document.getElementById('sample-button')?.addEventListener('click', loadSampleCv);
+    document.getElementById('sample-hero-button')?.addEventListener('click', loadSampleCv);
     document.getElementById('import-button')?.addEventListener('click', () => importInput.click());
+    app.querySelectorAll('[data-quick-template]').forEach(btn => btn.addEventListener('click', () => createNewCv(btn.dataset.quickTemplate)));
     document.getElementById('library-search')?.addEventListener('input', event => { app.dataset.query = event.target.value; renderLibrary(); document.getElementById('library-search')?.focus(); });
     app.querySelectorAll('.cv-card').forEach(card => card.addEventListener('click', event => {
       const action = event.target.closest('[data-action]')?.dataset.action;
@@ -133,9 +191,10 @@
     }));
   }
 
-  async function createNewCv() {
+  async function createNewCv(templateName = 'classic') {
     const cv = FolioModel.createEmpty();
     cv.profile.language = language;
+    cv.template.templateName = templateName;
     const record = await FolioStore.put(FolioModel.createLibraryRecord(cv, t('untitled')));
     location.hash = `/editor/${record.id}`;
   }
@@ -164,7 +223,7 @@
   async function exportCv(id) {
     const record = id ? await FolioStore.get(id) : currentRecord;
     if (!record) return;
-    const payload = { format: 'FolioCV', version: 1, name: record.name, exportedAt: new Date().toISOString(), cv: record.cv };
+    const payload = { format: 'OpenPassCV', compatibleWith: ['FolioCV', 'Europass'], version: 2, name: record.name, exportedAt: new Date().toISOString(), cv: record.cv };
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), FolioPDF.safeFilename(record.name) + '.json');
   }
   function downloadBlob(blob, filename) {
@@ -204,16 +263,21 @@
   function renderEditor() {
     if (!currentRecord) return;
     if (resizeObserver) resizeObserver.disconnect();
-    document.title = `${currentRecord.name || t('untitled')} — FolioCV`;
-    app.innerHTML = `<div class="editor-page">${editorTopbar()}<div class="editor-workspace ${previewVisible ? '' : 'preview-hidden'}" id="workspace"><div class="editor-main" id="editor-main"></div><aside class="preview-panel" aria-label="${esc(t('preview'))}"><div class="preview-toolbar"><span>${esc(t('preview'))} · A4</span><span>${esc(currentRecord.cv.profile.language.toUpperCase())}</span></div><div class="preview-canvas" id="preview-canvas"></div></aside></div></div>`;
+    document.title = `${currentRecord.name || t('untitled')} — OpenPass CV`;
+    app.innerHTML = `<div class="editor-page">${editorTopbar()}<div class="editor-workspace ${previewVisible ? '' : 'preview-hidden'}" id="workspace"><div class="editor-main" id="editor-main"></div><aside class="preview-panel" aria-label="${esc(t('preview'))}"><div class="preview-toolbar"><span>${esc(t('preview'))} · A4 · <span id="preview-page-count">1</span> ${esc(t('pagesCount'))}</span><div class="preview-zoom-group" role="group" aria-label="Preview zoom"><button type="button" class="preview-zoom-btn ${previewZoom === 'fit' ? 'active' : ''}" data-zoom="fit">${esc(t('zoomFit'))}</button><button type="button" class="preview-zoom-btn ${previewZoom === '0.75' ? 'active' : ''}" data-zoom="0.75">75%</button><button type="button" class="preview-zoom-btn ${previewZoom === '1' ? 'active' : ''}" data-zoom="1">100%</button></div><span>${esc(currentRecord.cv.profile.language.toUpperCase())}</span></div><div class="preview-canvas" id="preview-canvas"></div></aside></div></div>`;
     document.getElementById('back-library').addEventListener('click', async () => { await saveCurrent(); location.hash = '/library'; });
     document.getElementById('document-name').addEventListener('input', event => {
       currentRecord.name = event.target.value;
-      document.title = `${currentRecord.name || t('untitled')} — FolioCV`;
+      document.title = `${currentRecord.name || t('untitled')} — OpenPass CV`;
       queueSave();
     });
     document.getElementById('document-name').addEventListener('blur', event => { if (!event.target.value.trim()) { currentRecord.name = t('untitled'); event.target.value = currentRecord.name; queueSave(); } });
     app.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { activeTab = button.dataset.tab; renderEditor(); }));
+    app.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => {
+      previewZoom = button.dataset.zoom;
+      app.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('active', b.dataset.zoom === previewZoom));
+      fitPreview();
+    }));
     document.getElementById('toggle-preview').addEventListener('click', () => { previewVisible = !previewVisible; renderEditor(); });
     document.getElementById('export-json').addEventListener('click', () => exportCv());
     document.getElementById('print-pdf').addEventListener('click', () => FolioPDF.printPdf(currentRecord.cv, language, currentRecord.name));
@@ -246,13 +310,13 @@
     const template = cv.template;
     const signature = safeImageSource(template.closingStatement?.signature);
     const colours = [
-      ['none', '#e5e8ea', 'defaultColour'], ['dark-blue', '#214493', 'blue'], ['light-blue', '#dcecf6', 'lightBlue'],
-      ['dark-green', '#3b9e80', 'green'], ['light-green', '#cff0e6', 'lightGreen'], ['dark-purple', '#6c3088', 'purple'], ['light-purple', '#e9daf0', 'lightPurple']
+      ['none', '#e5e8ea', 'defaultColour'], ['dark-blue', '#004B80', 'blue'], ['light-blue', '#DCECF6', 'lightBlue'],
+      ['dark-green', '#3B9E80', 'green'], ['light-green', '#CFF0E6', 'lightGreen'], ['dark-purple', '#5F3772', 'purple'], ['light-purple', '#E9DAF0', 'lightPurple']
     ];
     const templates = [['classic', 'formal', ''], ['sidebar', 'semiFormal', 'sidebar'], ['modern', 'template3', 'modern'], ['timeline', 'template4', 'timeline']];
     container.innerHTML = `<div class="design-panel"><h1>${esc(t('design'))}</h1><p class="design-intro">${esc(t('options'))}</p>
       <section class="design-group"><h2>${esc(t('language'))}</h2><div class="segmented-control" id="cv-language">${['en','es','pt'].map(lang => `<button data-language="${lang}" class="${language === lang ? 'active' : ''}">${esc(t(lang === 'en' ? 'english' : lang === 'es' ? 'spanish' : 'portuguese'))}</button>`).join('')}</div></section>
-      <section class="design-group"><h2>${esc(t('template'))}</h2><div class="template-grid">${templates.map(([id,label,style]) => `<button class="template-option ${template.templateName === id ? 'active' : ''}" data-template="${id}"><span class="template-thumb ${style}"><span class="template-lines"></span></span><strong>${esc(t(label))}</strong><small>${id}</small></button>`).join('')}</div></section>
+      <section class="design-group"><h2>${esc(t('template'))}</h2><div class="template-grid">${templates.map(([id,label,style]) => `<button class="template-option ${template.templateName === id ? 'active' : ''}" data-template="${id}"><span class="template-thumb ${style}"><span class="template-lines"></span></span><strong>${esc(t(label))}</strong><small>${id === 'classic' ? 'cv-formal' : id === 'sidebar' ? 'cv-semi-formal' : id === 'modern' ? 'cv-3' : 'cv-4'}</small></button>`).join('')}</div></section>
       <section class="design-group"><h2>${esc(t('colour'))}</h2><div class="colour-swatches">${colours.map(([id,hex,label]) => `<button class="colour-swatch ${id === 'none' ? 'default' : ''} ${template.color === id ? 'active' : ''}" data-colour="${id}" style="--swatch:${hex}" title="${esc(t(label))}" aria-label="${esc(t(label))}"></button>`).join('')}</div></section>
       <section class="design-group"><h2>${esc(t('textSize'))}</h2><div class="segmented-control" id="font-size">${['small','medium','large'].map(size => `<button data-size="${size}" class="${template.fontSize === size ? 'active' : ''}">${esc(t(size))}</button>`).join('')}</div></section>
       <section class="design-group design-form"><h2>${esc(t('logoDisplay'))}</h2><div class="radio-row">${[['all','everyPage'],['first','firstPage'],['none','no']].map(([value,label]) => `<label class="radio-field"><input type="radio" name="display-logo" value="${value}" ${template.displayLogo === value ? 'checked' : ''}>${esc(t(label))}</label>`).join('')}</div></section>
@@ -338,9 +402,11 @@
     const snapshot = FolioModel.clone(currentRecord.cv);
     const rendered = document.createElement('div');
     try {
-      await FolioCVRenderer.render(snapshot, rendered, language);
+      const pages = await FolioCVRenderer.render(snapshot, rendered, language);
       if (id !== previewRenderId || container !== document.getElementById('preview-canvas')) return;
       container.replaceChildren(...rendered.childNodes);
+      const countEl = document.getElementById('preview-page-count');
+      if (countEl) countEl.textContent = String(pages.length);
       fitPreview();
     } catch (error) {
       console.error(error);
@@ -352,8 +418,9 @@
     if (!container) return;
     const pages = container.querySelectorAll('.cv-page');
     if (!pages.length) return;
-    const available = Math.max(280, container.clientWidth - (window.innerWidth < 680 ? 8 : 40));
-    const scale = Math.min(1, available / pages[0].offsetWidth);
+    const available = Math.max(280, container.clientWidth - (window.innerWidth < 680 ? 8 : 36));
+    const fitScale = Math.min(1, available / pages[0].offsetWidth);
+    const scale = previewZoom === 'fit' ? fitScale : Math.min(Number(previewZoom) || fitScale, 1.15);
     pages.forEach(page => {
       let wrapper = page.parentElement;
       if (!wrapper || !wrapper.classList.contains('cv-preview-page')) {
@@ -401,7 +468,9 @@
       const cv = FolioModel.normalize(source);
       cv.id = FolioModel.uid();
       cv.profile.language = FolioI18n.language(cv.profile.language || language);
-      const record = await FolioStore.put(FolioModel.createLibraryRecord(cv, payload.name || file.name.replace(/\.json$/i, '')));
+      const personal = cv.profile.personalInformation || {};
+      const derivedName = [personal.firstName, personal.lastName].filter(Boolean).join(' ');
+      const record = await FolioStore.put(FolioModel.createLibraryRecord(cv, payload.name || derivedName || file.name.replace(/\.json$/i, '')));
       toast(t('importSuccess'));
       location.hash = `/editor/${record.id}`;
     } catch (_) { toast(t('importError'), 'error', 6000); }

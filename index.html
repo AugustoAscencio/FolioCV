@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123f67">
-  <meta name="description" content="FolioCV — a private, multilingual CV editor that works offline in your browser.">
-  <title>FolioCV — Your experience, beautifully presented</title>
-  <link rel="icon" type="image/svg+xml" href="assets/foliocv-mark.svg">
+  <meta name="theme-color" content="#003399">
+  <meta name="description" content="OpenPass CV — Free, open-source, offline-first Europass-compatible curriculum vitae studio.">
+  <title>OpenPass CV — Free &amp; Open-Source Europass-Compatible CV Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/openpass-mark.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles/app.css">
   <link rel="stylesheet" href="styles/cv-templates.css">
@@ -22,17 +22,33 @@
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#main-content">Skip to content</a>
+  <div class="oss-banner" id="oss-banner">
+    <div class="oss-banner-inner">
+      <div class="oss-banner-left">
+        <span class="eu-stars" aria-hidden="true">★</span>
+        <span id="oss-notice">Open-Source Project (MIT) · Free &amp; Offline Europass-Compatible CV Studio</span>
+      </div>
+      <div class="oss-banner-right">
+        <span class="oss-badge" id="oss-private-badge">No account · 100% on-device</span>
+        <a class="oss-link" href="https://github.com/AugustoAscencio/FolioCV" target="_blank" rel="noopener noreferrer" id="oss-repo-link">GitHub</a>
+      </div>
+    </div>
+  </div>
   <header class="app-header" id="app-header">
     <div class="header-inner">
-      <a class="brand" id="brand-link" href="#/library" aria-label="FolioCV Library">
-        <img src="assets/foliocv-mark.svg" alt="" width="42" height="42">
-        <span class="brand-name">Folio<span>CV</span></span>
+      <a class="brand" id="brand-link" href="#/library" aria-label="OpenPass CV Library">
+        <img src="assets/openpass-mark.svg" alt="" width="38" height="38">
+        <span class="brand-text">
+          <span class="brand-name">OpenPass<span>CV</span></span>
+          <span class="brand-pill">OPEN SOURCE</span>
+        </span>
       </a>
-      <p class="brand-tagline" id="brand-tagline">Your experience, beautifully presented.</p>
+      <p class="brand-tagline" id="brand-tagline">Free, private &amp; effortless European CV studio.</p>
       <div class="header-actions">
         <span class="privacy-pill" id="privacy-pill"><span aria-hidden="true">●</span> Offline-ready</span>
         <label class="language-picker">
           <span class="sr-only" id="language-label">Language</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
           <select id="ui-language" aria-labelledby="language-label">
             <option value="en">EN</option>
             <option value="es">ES</option>
@@ -47,7 +63,7 @@
   </main>
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
-  <noscript><div class="noscript">FolioCV needs JavaScript to edit and export your CV. All processing stays on your device.</div></noscript>
+  <noscript><div class="noscript">OpenPass CV needs JavaScript to edit and export your CV. All processing stays on your device.</div></noscript>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
