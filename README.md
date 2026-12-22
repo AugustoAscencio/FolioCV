@@ -1,118 +1,120 @@
-# FolioCV
+# OpenPass CV
 
-**Your experience, beautifully presented.**
+**Free, Open-Source, Offline-First Europass-Compatible CV Studio**
 
-FolioCV is a private, multilingual curriculum vitae editor that runs entirely in the browser. It takes inspiration from widely used European CV conventions and turns them into an original, focused writing experience with a clear visual identity of its own.
+[![License: MIT](https://img.shields.io/badge/License-MIT-0e47cb.svg)](LICENSE)
+[![Offline Ready](https://img.shields.io/badge/Offline-100%25%20Client--Side-0f766e.svg)](#privacy-and-architecture)
+[![Cloned With](https://img.shields.io/badge/Built%20With-MirrorCraft%20Skill-6c3088.svg)](https://github.com/AugustoAscencio/Skill-Cloner-webs-)
 
-No account. No tracking. No server-side document processing. Your CV stays on your device.
+> **OpenPass CV** (formerly *FolioCV*) is an independent open-source curriculum vitae studio inspired by the official **Europass** visual identity and palette. It gives anyone a **faster, simpler, account-free** way to create Europass-faithful A4 CVs—running **100% locally in your browser** with zero tracking, zero login walls, and zero server uploads.
 
-## Highlights
+---
 
-- **Complete CV editor** — personal details, work experience, education, language proficiency, skills, certifications, projects, publications, awards, memberships, volunteering, recommendations, and custom sections.
-- **English, Spanish, and Portuguese** — the interface and every CV template switch language dynamically, including section headings, date ranges, proficiency tables, page numbering, and closing statements.
-- **Four original document designs** — Classic, Sidebar, Modern, and Timeline, with seven colour options and three text sizes.
-- **Real-time A4 preview** — every editing and design change is reflected immediately in the document.
-- **Flexible finishing options** — optional FolioCV branding on the first page or every page, page numbers, photograph, closing statement, and signature.
-- **Local document library** — create, open, rename, duplicate, search, import, export, and delete CVs.
-- **Offline PDF export** — download a high-resolution PDF or use the browser's print dialog for a vector/text-selectable alternative.
-- **Private by design** — documents are stored locally with IndexedDB, with a localStorage fallback. There are no runtime API calls, analytics, cookies, or remote fonts.
-- **Responsive and accessible** — keyboard-friendly controls, semantic forms, visible focus states, and layouts for desktop, tablet, and mobile.
+## Visual Showcase
 
-## Technology
+### Studio Library & Quick-Start Templates
+![OpenPass CV Library Studio](docs/images/library-studio.png)
 
-FolioCV is intentionally build-free and easy to host:
+### Real-Time Split-Pane Editor & Formatting Toolbar
+![OpenPass CV Editor Workspace](docs/images/editor-workspace.png)
 
-- Semantic **HTML5**
-- Original **CSS3** application and document themes
-- **Vanilla JavaScript** using classic scripts, compatible with `file://`
-- **IndexedDB** and **localStorage** for persistence
-- **html2canvas** and **jsPDF**, vendored locally, for direct PDF generation
-- **Service Worker** for offline reuse when hosted over HTTPS
-- **GitHub Actions** for GitHub Pages deployment
+### Design Customisation Studio
+![OpenPass CV Design Studio](docs/images/design-studio.png)
 
-The application does not require Node.js, npm, a framework, a database server, or a compilation step.
+### All 4 Official Europass Layouts (Pixel-Faithful A4)
+![OpenPass CV 4 Europass Templates Showcase](docs/images/templates-showcase.png)
 
-## Use locally
+---
 
-### Option 1 — Open the file
+## Why OpenPass CV?
 
-Open `index.html` in a modern browser. All scripts, styles, icons, and PDF libraries are local, so FolioCV also works from `file://`.
+| Feature | Official Europass Online | **OpenPass CV (Open Source)** |
+|---|---|---|
+| **Account / EU Login** | Required for library & saving | **None** — instant start, zero registration |
+| **Privacy & Storage** | Cloud / server-processed | **100% on-device** (`IndexedDB` + `localStorage` fallback) |
+| **4 Official Templates** | `cv-formal`, `cv-semi-formal`, `cv-3`, `cv-4` | **Identical 4 layouts**, 7 color palettes, 3 font sizes |
+| **Smart A4 Pagination** | Server-side | **Shared live DOM + PDF + Print**, splits paragraphs cleanly with zero giant bottom gaps |
+| **Offline & `file://`** | Online only | **Works offline** (Service Worker + local fonts + vendored PDF libs) |
+| **JSON Compatibility** | Proprietary / Europass JSON | **Import & export portable JSON** (including Europass schema compatibility) |
+| **Languages** | Multilingual UI | **English, Español, Português** (UI + CV headings, CEFR tables, dates) |
 
-### Option 2 — Serve the folder
+---
 
-From the directory containing `index.html`, run either:
+## Included Templates & Customisation
 
+1. **Formal (`cv-formal`)** — Classic tinted top header band with inline contact details and *About me*, bulleted section headings, piped employer metadata, and striped CEFR language table.
+2. **Sidebar (`cv-semi-formal`)** — Left profile & vector-icon contact sidebar paired with a main timeline column (vertical accent line + dots) and overflow-safe 5-column language grids.
+3. **Modern (`cv-3`)** — Signature corner-bracket page frame, clean icon contact header, bold italic subtitles, and two-column language skill cards.
+4. **Editorial (`cv-4`)** — Clean two-column grid with right-aligned section headings and bracketed `[ date ranges ]` alongside crisp hairline dividers.
+
+**Customisation options:**
+- **7 Colour Themes:** Default Gray, Dark Blue (`#004B80`), Light Blue (`#DCECF6`), Dark Green (`#3B9E80`), Light Green (`#CFF0E6`), Dark Purple (`#5F3772`), Light Purple (`#E9DAF0`)
+- **3 Typography Sizes:** Small, Medium, Large (powered by locally bundled **Open Sans** & **Inter** fonts)
+- **Finishing Controls:** Profile photograph, footer badge (`First page`, `Every page`, `None`), page numbers (`Page 1 / N`), closing statement, and handwritten signature upload
+- **Dual PDF Export:** Direct offline high-res **Download PDF** (`html2canvas` + `jsPDF`) and **Print / Vector PDF** (text-selectable browser print)
+
+---
+
+## How It Was Built — MirrorCraft Web-Cloning Method
+
+The Europass templates, CSS design tokens, typography scales, and JSON data schema were reverse-engineered and reconstructed using our custom open-source agent skill:
+
+👉 **[MirrorCraft — Universal Forensic & Hybrid Web-Cloning Skill](https://github.com/AugustoAscencio/Skill-Cloner-webs-)**
+
+This repository also ships a ready-to-use copy of the skill directly in [`.agents/skills/mirrorcraft/`](.agents/skills/mirrorcraft/SKILL.md) alongside its [Hybrid Europass Method](.agents/skills/mirrorcraft/references/hybrid-europass-method.md), so AI coding agents can replicate this exact workflow on any website.
+
+---
+
+## Quick Start
+
+### Option 1 — Live Web / GitHub Pages
+Open the deployed GitHub Pages site (`https://augustoascencio.github.io/FolioCV/`).
+
+### Option 2 — Local Server
 ```bash
+git clone https://github.com/AugustoAscencio/FolioCV.git
+cd FolioCV
 python -m http.server 8080
 ```
+Open `http://localhost:8080`.
 
-or:
+### Option 3 — Zero-Server (`file://`)
+Simply open `index.html` in Chrome, Edge, or Firefox. All fonts (`Inter`, `Open Sans`), SVG icons, and PDF vendor libraries (`html2canvas`, `jsPDF`) are bundled locally.
 
-```bash
-npx serve .
-```
+---
 
-Then open `http://localhost:8080`.
-
-> A local server or GitHub Pages enables the Service Worker. Direct PDF export, local persistence, editing, and printing do not depend on it.
-
-## Create a CV
-
-1. Select **New CV**, or choose **Load sample** to explore the editor with fictional content.
-2. Complete the sections in **Edit**. Add, remove, and reorder entries as needed.
-3. Open **Design** to select a language, template, colour, text size, branding, page numbers, and closing statement.
-4. Review the A4 preview in real time.
-5. Choose **Download PDF**, or **Print / vector PDF** for a text-selectable document.
-6. Use **Export JSON** to create a portable backup. It can be imported later from the Library.
-
-Changes are saved automatically on the current device. Export JSON backups if you plan to clear browser storage or move to another device.
-
-## Deploy to GitHub Pages
-
-This folder is ready to be the root of [AugustoAscencio/FolioCV](https://github.com/AugustoAscencio/FolioCV).
-
-1. Copy the **contents** of this folder—including `.github/` and `.nojekyll`—into the root of that repository.
-2. Push to the default branch.
-3. In **Settings → Pages**, choose **GitHub Actions** as the source.
-4. The included workflow, `.github/workflows/deploy.yml`, publishes the static application on every push to `main`.
-
-All asset and script paths are relative, so the site works both at a custom domain and at:
-
-```text
-https://augustoascencio.github.io/FolioCV/
-```
-
-## Project structure
+## Project Structure
 
 ```text
 .
-├── .github/workflows/deploy.yml  # GitHub Pages deployment
-├── assets/                       # Original FolioCV identity and icons
+├── .agents/skills/mirrorcraft/    # Embedded MirrorCraft web-cloner skill & references
+├── .github/workflows/deploy.yml   # GitHub Pages automated static deployment
+├── assets/
+│   ├── fonts/                     # Locally bundled InterVariable & OpenSans fonts
+│   ├── openpass-mark.svg          # OpenPass CV vector emblem
+│   └── openpass-logo.svg          # OpenPass CV wordmark
+├── docs/images/                   # README showcase screenshots
 ├── js/
-│   ├── vendor/                   # Locally vendored PDF libraries and licences
-│   ├── app.js                    # Routing, Library, Design, and application state
-│   ├── cv-renderer.js            # A4 templates, localisation, and pagination
-│   ├── editor.js                 # Section forms and editing interactions
-│   ├── i18n.js                   # English, Spanish, and Portuguese dictionaries
-│   ├── model.js                  # CV schema, sample data, and validation
-│   ├── pdf.js                    # Offline PDF and print export
-│   └── store.js                  # IndexedDB/localStorage persistence
+│   ├── vendor/                    # Vendored html2canvas & jsPDF + MIT licenses
+│   ├── app.js                     # Studio controller, Library, Design panel, routing
+│   ├── cv-renderer.js             # 4 Europass A4 templates & smart paginator
+│   ├── editor.js                  # 18-section editor + rich-text toolbar + validation
+│   ├── i18n.js                    # EN / ES / PT translations & date formatters
+│   ├── model.js                   # Europass-compatible schema, sample CV & normalizer
+│   ├── pdf.js                     # Offline raster & vector print PDF exporter
+│   └── store.js                   # IndexedDB + localStorage + memory fallback
 ├── styles/
-│   ├── app.css                   # Responsive application interface
-│   └── cv-templates.css          # Original document themes and print rules
-├── .nojekyll
+│   ├── app.css                    # Europass-inspired open-source studio UI
+│   └── cv-templates.css           # Pixel-faithful A4 Europass template stylesheets
 ├── index.html
 ├── manifest.webmanifest
-├── sw.js
-└── README.md
+├── sw.js                          # Offline Service Worker cache
+├── LICENSE                        # MIT License
+└── THIRD_PARTY_NOTICES.md
 ```
 
-## Privacy and data
+---
 
-FolioCV has no backend and does not transmit CV content. Imported files, photographs, and signatures are processed locally. Browser storage is origin-specific: a `file://` document, a localhost server, and a GitHub Pages deployment each have their own separate library.
+## Privacy & Open-Source Notice
 
-## Acknowledgements
-
-FolioCV is an independent project with its own name, visual identity, icons, and document themes. Its layouts are original interpretations of familiar European curriculum vitae conventions.
-
-html2canvas and jsPDF are distributed under their respective open-source licences, included in `js/vendor/`.
+OpenPass CV is an **independent, open-source (MIT) project** and is not affiliated with or endorsed by the European Union or official Europass portal. All data—CV entries, photos, signatures, and backups—stays strictly on your device.
