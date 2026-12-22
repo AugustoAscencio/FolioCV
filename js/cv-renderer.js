@@ -1,4 +1,4 @@
-/* FolioCV production renderer: local, dependency-free and paginated. */
+/* OpenPass CV renderer: Europass-faithful A4 templates, sanitisation and smart pagination. */
 (function (global) {
   'use strict';
 
@@ -22,6 +22,7 @@
     ['volunteering', 'volunteering'],
     ['custom-section', 'customSections']
   ];
+
   const SECTION_ALIASES = {
     personalInformation: 'personal-information', workExperiences: 'work-experience',
     educationTrainings: 'education-training', languageSkills: 'language',
@@ -30,9 +31,10 @@
     hobbiesInterests: 'hobbies-interests', honoursAwards: 'honour-award',
     socialOrPoliticalActivities: 'social-or-political-activity', customSections: 'custom-section'
   };
+
   const EXTRA_I18N = {
     en: {
-      appName: 'FolioCV', continued: 'continued', otherSkills: 'Other skills', language: 'Language',
+      appName: 'OpenPass CV', continued: 'cont.', otherSkills: 'Other skills', language: 'Language',
       cefr: 'Common European Framework of Reference for Languages (CEFR)', date: 'Date', year: 'Year',
       place: 'Place', signature: 'Signature', profilePhoto: 'Profile photograph', signatureImage: 'Signature image',
       socialMedia: 'Social media', instantMessenger: 'Instant messenger', legalDocuments: 'Identity documents',
@@ -40,11 +42,12 @@
       validUntil: 'Valid until', journalConference: 'Journal or conference', volumeIssuePages: 'Volume, issue and pages',
       doi: 'DOI', organisation: 'Organisation', organisationDepartment: 'Department',
       organisationBusinessSector: 'Business sector', organisationEmail: 'Organisation email', publication: 'Publication',
+      position: 'Position', contact: 'Contact',
       male: 'Male', female: 'Female', otherGender: 'Other', doNotIndicate: 'Do not indicate',
       home: 'Home', work: 'Work', mobile: 'Mobile', otherContact: 'Other'
     },
     es: {
-      appName: 'FolioCV', continued: 'continuación', otherSkills: 'Otras competencias', language: 'Idioma',
+      appName: 'OpenPass CV', continued: 'continuación', otherSkills: 'Otras competencias', language: 'Idioma',
       cefr: 'Marco común europeo de referencia para las lenguas (MCER)', date: 'Fecha', year: 'Año',
       place: 'Lugar', signature: 'Firma', profilePhoto: 'Fotografía de perfil', signatureImage: 'Imagen de la firma',
       socialMedia: 'Redes sociales', instantMessenger: 'Mensajería instantánea', legalDocuments: 'Documentos de identidad',
@@ -52,11 +55,12 @@
       validUntil: 'Válido hasta', journalConference: 'Revista o congreso', volumeIssuePages: 'Volumen, número y páginas',
       doi: 'DOI', organisation: 'Organización', organisationDepartment: 'Departamento',
       organisationBusinessSector: 'Sector de actividad', organisationEmail: 'Correo de la organización', publication: 'Publicación',
+      position: 'Puesto', contact: 'Contacto',
       male: 'Hombre', female: 'Mujer', otherGender: 'Otro', doNotIndicate: 'Prefiero no indicarlo',
       home: 'Casa', work: 'Trabajo', mobile: 'Móvil', otherContact: 'Otro'
     },
     pt: {
-      appName: 'FolioCV', continued: 'continuação', otherSkills: 'Outras competências', language: 'Língua',
+      appName: 'OpenPass CV', continued: 'continuação', otherSkills: 'Outras competências', language: 'Língua',
       cefr: 'Quadro Europeu Comum de Referência para as Línguas (QECR)', date: 'Data', year: 'Ano',
       place: 'Local', signature: 'Assinatura', profilePhoto: 'Fotografia de perfil', signatureImage: 'Imagem da assinatura',
       socialMedia: 'Redes sociais', instantMessenger: 'Mensagens instantâneas', legalDocuments: 'Documentos de identidade',
@@ -64,10 +68,35 @@
       validUntil: 'Válido até', journalConference: 'Revista ou conferência', volumeIssuePages: 'Volume, número e páginas',
       doi: 'DOI', organisation: 'Organização', organisationDepartment: 'Departamento',
       organisationBusinessSector: 'Setor de atividade', organisationEmail: 'Email da organização', publication: 'Publicação',
+      position: 'Cargo', contact: 'Contacto',
       male: 'Masculino', female: 'Feminino', otherGender: 'Outro', doNotIndicate: 'Prefiro não indicar',
       home: 'Casa', work: 'Trabalho', mobile: 'Telemóvel', otherContact: 'Outro'
     }
   };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICON_PATHS = {
+    location: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z',
+    email: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z',
+    phone: 'M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.46.57 3.58.11.35.03.74-.25 1.01l-2.2 2.2z',
+    website: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z',
+    social: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+    calendar: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z',
+    flag: 'M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z',
+    user: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'
+  };
+
+  function svgIcon(doc, name) {
+    const svg = doc.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'cv-svg-icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('d', ICON_PATHS[name] || ICON_PATHS.user);
+    svg.appendChild(path);
+    return svg;
+  }
 
   function valueText(value) {
     if (value === null || value === undefined || value === false) return '';
@@ -202,6 +231,7 @@
     const preference = cv.profile.preference || {};
     return {
       language: lang,
+      templateName: normaliseTemplateName(cv.template && cv.template.templateName),
       dateFormat: preference.dateFormat || 'dd/MM/yyyy',
       t: (key) => global.FolioI18n.t(lang, key),
       date: (value) => global.FolioI18n.formatDate(valueText(value), lang, preference.dateFormat || 'dd/MM/yyyy'),
@@ -217,6 +247,12 @@
     const street = [address.addressPart1, address.addressPart2].map(valueText).filter(Boolean).join(', ');
     const cityLine = [address.postalCode, address.city].map(valueText).filter(Boolean).join(' ');
     return [street, cityLine, valueText(address.country)].filter(Boolean).join(', ');
+  }
+
+  function formatCityCountry(address) {
+    if (!address) return '';
+    if (typeof address === 'string') return address.trim();
+    return [valueText(address.city), valueText(address.country)].filter(Boolean).join(', ');
   }
 
   function formatPlace(place) {
@@ -236,97 +272,6 @@
       if (/^https?:/i.test(href)) element.setAttribute('target', '_blank');
     }
     return element;
-  }
-
-  function createEntry(doc, title, date, subtitle, className) {
-    const entry = node(doc, 'article', 'cv-entry cv-block' + (className ? ' ' + className : ''));
-    if (title || date) {
-      const header = node(doc, 'header', 'cv-entry__header');
-      const heading = node(doc, 'div', 'cv-entry__heading');
-      if (title) heading.appendChild(node(doc, 'h3', 'cv-entry__title', title));
-      header.appendChild(heading);
-      if (date) header.appendChild(node(doc, 'div', 'cv-entry__date', date));
-      entry.appendChild(header);
-    }
-    if (subtitle) entry.appendChild(node(doc, 'div', 'cv-entry__subtitle', subtitle));
-    return entry;
-  }
-
-  function metaList(entry, doc, className) {
-    let list = Array.from(entry.children).find((child) => child.classList.contains('cv-meta-list'));
-    if (!list) {
-      list = markSplit(node(doc, 'div', 'cv-meta-list' + (className ? ' ' + className : '')));
-      entry.appendChild(list);
-    }
-    return list;
-  }
-
-  function addMeta(entry, doc, label, value, className) {
-    if (value && value.nodeType) {
-      if (!value.textContent.trim()) return;
-    } else if (!hasContent(value)) return;
-    const row = node(doc, 'div', 'cv-meta' + (className ? ' ' + className : ''));
-    row.appendChild(node(doc, 'span', 'cv-meta__label', label));
-    const content = node(doc, 'span', 'cv-meta__value');
-    if (value && value.nodeType) content.appendChild(value);
-    else content.textContent = valueText(value);
-    row.appendChild(content);
-    metaList(entry, doc).appendChild(row);
-  }
-
-  function addRich(entry, doc, label, html) {
-    if (!hasContent(html)) return;
-    const rich = markSplit(node(doc, 'div', 'cv-rich'));
-    rich.appendChild(sanitizeRich(doc, html));
-    if (!rich.textContent.trim() && !rich.querySelector('br')) return;
-    const detail = node(doc, 'div', 'cv-detail');
-    if (label) detail.appendChild(node(doc, 'div', 'cv-detail__label', label));
-    detail.appendChild(rich);
-    entry.appendChild(detail);
-  }
-
-  function addLinks(entry, doc, ctx) {
-    const seen = new Set();
-    const items = [];
-    for (let index = 3; index < arguments.length; index += 1) {
-      asArray(arguments[index]).forEach((item) => {
-        if (!hasContent(item)) return;
-        const url = typeof item === 'string' ? item : firstText(item && (item.url || item.href), item && item.value);
-        const label = typeof item === 'string' ? item : firstText(item && item.label, item && item.title, url);
-        const key = (url || label).trim();
-        if (key && !seen.has(key)) {
-          seen.add(key);
-          items.push(item);
-        }
-      });
-    }
-    if (!items.length) return;
-    const detail = node(doc, 'div', 'cv-detail cv-detail--links');
-    detail.appendChild(node(doc, 'div', 'cv-detail__label', ctx.t('links')));
-    const list = markSplit(node(doc, 'div', 'cv-link-list'));
-    items.forEach((item) => {
-      const wrapper = node(doc, 'div', 'cv-link-list__item');
-      wrapper.appendChild(linkNode(doc, item, ctx.t('links')));
-      list.appendChild(wrapper);
-    });
-    detail.appendChild(list);
-    entry.appendChild(detail);
-  }
-
-  function makeSection(doc, id, title, blocks, className) {
-    const usable = blocks.filter(Boolean);
-    if (!usable.length) return null;
-    const section = node(doc, 'section', 'cv-section cv-section--' + id + (className ? ' ' + className : ''));
-    section.setAttribute('data-cv-section', id);
-    if (title) {
-      const header = node(doc, 'header', 'cv-section__header');
-      header.appendChild(node(doc, 'h2', 'cv-section__title', title));
-      section.appendChild(header);
-    }
-    const body = node(doc, 'div', 'cv-section__body');
-    usable.forEach((block) => body.appendChild(block));
-    section.appendChild(body);
-    return section;
   }
 
   function contactValue(doc, label, href) {
@@ -354,79 +299,379 @@
     return [[kind, number].filter(Boolean).join(' · '), valid].filter(Boolean).join(' — ');
   }
 
-  function buildPersonal(doc, ctx, cv) {
-    const personal = cv.profile.personalInformation || {};
-    const blocks = [];
-    const fullName = [personal.firstName, personal.lastName].map(valueText).filter(Boolean).join(' ');
-    const motto = valueText(personal.personalMottoLine);
-    const picture = safeImage(cv.profilePicture || cv.profile.profilePicture);
-    if (fullName || motto || picture) {
-      const hero = node(doc, 'header', 'cv-personal-hero cv-block');
-      const text = node(doc, 'div', 'cv-personal-hero__text');
-      if (fullName) text.appendChild(node(doc, 'h1', 'cv-personal-hero__name', fullName));
-      if (motto) text.appendChild(node(doc, 'p', 'cv-personal-hero__motto', motto));
-      hero.appendChild(text);
-      if (picture) {
-        const frame = node(doc, 'div', 'cv-personal-hero__photo');
-        const image = node(doc, 'img', 'cv-personal-hero__image');
-        image.setAttribute('src', picture);
-        image.setAttribute('alt', ctx.t('profilePhoto'));
-        image.setAttribute('draggable', 'false');
-        frame.appendChild(image);
-        hero.appendChild(frame);
-      }
-      blocks.push(hero);
-    }
-
-    if (hasContent(personal.personalDescription)) {
-      const about = createEntry(doc, '', '', '', 'cv-personal-about');
-      addRich(about, doc, ctx.t('aboutMe'), personal.personalDescription);
-      blocks.push(about);
-    }
-
-    const contact = createEntry(doc, '', '', '', 'cv-contact-panel');
-    contact.appendChild(node(doc, 'h2', 'cv-contact-panel__title', ctx.t('contactDetails')));
-    asArray(personal.emails).forEach((item) => {
-      const email = typeof item === 'string' ? item : firstText(item && item.email, item && item.address, item && item.value);
-      if (email) addMeta(contact, doc, ctx.t('email'), contactValue(doc, email, 'mailto:' + email));
-    });
+  /* Collect structured personal contact items once for all 4 templates */
+  function collectContactItems(doc, ctx, personal) {
+    const items = [];
+    const nationalities = valueText(personal.nationalities);
+    if (nationalities) items.push({ icon: 'flag', label: ctx.t('nationality'), node: doc.createTextNode(nationalities) });
     asArray(personal.phones).forEach((item) => {
       const phone = typeof item === 'string' ? item : [item && item.phonePrefix, item && item.phoneNumber].map(valueText).filter(Boolean).join(' ');
       const type = item && typeof item === 'object' ? valueText(item.phoneNumberType || item.type) : '';
       const localisedType = translatedOption(type, ctx, { home: 'home', work: 'work', mobile: 'mobile', other: 'otherContact' });
-      if (phone) addMeta(contact, doc, ctx.t('phone') + (localisedType ? ' · ' + localisedType : ''), contactValue(doc, phone, 'tel:' + phone.replace(/[^+\d]/g, '')));
+      if (phone) items.push({ icon: 'phone', label: ctx.t('phone') + (localisedType ? ' (' + localisedType + ')' : ''), node: contactValue(doc, phone, 'tel:' + phone.replace(/[^+\d]/g, '')) });
+    });
+    asArray(personal.emails).forEach((item) => {
+      const email = typeof item === 'string' ? item : firstText(item && item.email, item && item.address, item && item.value);
+      if (email) items.push({ icon: 'email', label: ctx.t('email'), node: contactValue(doc, email, 'mailto:' + email) });
     });
     asArray(personal.addresses).forEach((item) => {
       const address = formatAddress(item);
-      if (address) addMeta(contact, doc, ctx.t('address'), address);
+      if (address) items.push({ icon: 'location', label: ctx.t('address'), node: doc.createTextNode(address) });
     });
     asArray(personal.websites).forEach((item) => {
       const url = typeof item === 'string' ? item : firstText(item && item.url, item && item.value);
-      if (url) addMeta(contact, doc, ctx.t('website'), linkNode(doc, item, ctx.t('website')));
+      if (url) items.push({ icon: 'website', label: ctx.t('website'), node: linkNode(doc, item, ctx.t('website')) });
     });
     asArray(personal.socialMediaWebsites).forEach((item) => {
       const provider = item && typeof item === 'object' ? valueText(item.provider) : '';
       const username = item && typeof item === 'object' ? valueText(item.username) : '';
-      const label = [provider, username].filter(Boolean).join(' · ') || valueText(item);
+      const label = [provider, username].filter(Boolean).join(': ') || valueText(item);
       const url = item && typeof item === 'object' ? item.url : item;
-      addMeta(contact, doc, ctx.t('socialMedia'), linkNode(doc, { url: url, label: label }, ctx.t('socialMedia')));
+      if (label || url) items.push({ icon: 'social', label: ctx.t('socialMedia'), node: linkNode(doc, { url: url, label: label }, ctx.t('socialMedia')) });
     });
     asArray(personal.instantMessengers).forEach((item) => {
       const label = item && typeof item === 'object'
-        ? [valueText(item.provider), valueText(item.username || item.account)].filter(Boolean).join(' · ')
+        ? [valueText(item.provider), valueText(item.username || item.account)].filter(Boolean).join(': ')
         : valueText(item);
-      addMeta(contact, doc, ctx.t('instantMessenger'), label);
+      if (label) items.push({ icon: 'social', label: ctx.t('instantMessenger'), node: doc.createTextNode(label) });
     });
-    if (personal.dateOfBirth) addMeta(contact, doc, ctx.t('dateOfBirth'), ctx.date(personal.dateOfBirth));
+    if (personal.dateOfBirth) items.push({ icon: 'calendar', label: ctx.t('dateOfBirth'), node: doc.createTextNode(ctx.date(personal.dateOfBirth)) });
     const birthplace = formatPlace(personal.birthplace);
-    if (birthplace) addMeta(contact, doc, ctx.t('placeOfBirth'), birthplace);
-    const nationalities = valueText(personal.nationalities);
-    if (nationalities) addMeta(contact, doc, ctx.t('nationality'), nationalities);
-    if (hasContent(personal.sex)) addMeta(contact, doc, ctx.t('gender'), translatedOption(personal.sex, ctx, { male: 'male', female: 'female', other: 'otherGender', 'do not indicate': 'doNotIndicate' }));
-    asArray(personal.legalDocuments).forEach((item) => addMeta(contact, doc, ctx.t('legalDocuments'), legalText(item, ctx)));
-    asArray(personal.workPermits).forEach((item) => addMeta(contact, doc, ctx.t('workPermits'), legalText(item, ctx)));
-    if (contact.querySelector('.cv-meta')) blocks.push(contact);
-    return makeSection(doc, 'personal-information', '', blocks);
+    if (birthplace) items.push({ icon: 'location', label: ctx.t('placeOfBirth'), node: doc.createTextNode(birthplace) });
+    if (hasContent(personal.sex)) items.push({ icon: 'user', label: ctx.t('gender'), node: doc.createTextNode(translatedOption(personal.sex, ctx, { male: 'male', female: 'female', other: 'otherGender', 'do not indicate': 'doNotIndicate' })) });
+    asArray(personal.legalDocuments).forEach((item) => {
+      const val = legalText(item, ctx);
+      if (val) items.push({ icon: 'user', label: ctx.t('legalDocuments'), node: doc.createTextNode(val) });
+    });
+    asArray(personal.workPermits).forEach((item) => {
+      const val = legalText(item, ctx);
+      if (val) items.push({ icon: 'flag', label: ctx.t('workPermits'), node: doc.createTextNode(val) });
+    });
+    return items;
+  }
+
+  function createPhotoFrame(doc, ctx, picture) {
+    const frame = node(doc, 'div', 'cv-personal-hero__photo');
+    const image = node(doc, 'img', 'cv-personal-hero__image');
+    image.setAttribute('src', picture);
+    image.setAttribute('alt', ctx.t('profilePhoto'));
+    image.setAttribute('draggable', 'false');
+    frame.appendChild(image);
+    return frame;
+  }
+
+  /* Build Personal Information adapted per Europass template */
+  function buildPersonal(doc, ctx, cv) {
+    const personal = cv.profile.personalInformation || {};
+    const first = valueText(personal.firstName);
+    const last = valueText(personal.lastName);
+    const motto = valueText(personal.personalMottoLine);
+    const picture = safeImage(cv.profilePicture || cv.profile.profilePicture);
+    const contacts = collectContactItems(doc, ctx, personal);
+    const hasAbout = hasContent(personal.personalDescription);
+    const tpl = ctx.templateName;
+
+    if (tpl === 'classic') {
+      const header = node(doc, 'header', 'cv-formal-header cv-block');
+      if (picture) header.appendChild(createPhotoFrame(doc, ctx, picture));
+      const body = node(doc, 'div', 'cv-formal-header__body');
+      if (first || last || motto) {
+        const top = node(doc, 'div', 'cv-formal-header__top');
+        if (first || last) {
+          const h1 = node(doc, 'h1', 'cv-personal-hero__name');
+          if (first) h1.appendChild(node(doc, 'span', 'cv-fn', first + (last ? ' ' : '')));
+          if (last) h1.appendChild(node(doc, 'span', 'cv-ln', last));
+          top.appendChild(h1);
+        }
+        if (motto) top.appendChild(node(doc, 'p', 'cv-personal-hero__motto', motto));
+        body.appendChild(top);
+      }
+      if (contacts.length) {
+        const list = node(doc, 'div', 'cv-formal-details');
+        contacts.forEach((item) => {
+          const span = node(doc, 'span', 'cv-formal-detail');
+          span.appendChild(node(doc, 'strong', '', item.label + ':'));
+          span.appendChild(item.node);
+          list.appendChild(span);
+        });
+        body.appendChild(list);
+      }
+      if (hasAbout) {
+        const about = node(doc, 'div', 'cv-formal-about');
+        about.appendChild(node(doc, 'span', 'cv-formal-about__label', ctx.t('aboutMe') + ':'));
+        const rich = node(doc, 'div', 'cv-rich');
+        rich.appendChild(sanitizeRich(doc, personal.personalDescription));
+        about.appendChild(rich);
+        body.appendChild(about);
+      }
+      header.appendChild(body);
+      return [makeSection(doc, 'personal-information', '', [header])];
+    }
+
+    if (tpl === 'sidebar') {
+      const box = node(doc, 'div', 'cv-sidebar-personal cv-block');
+      if (picture) box.appendChild(createPhotoFrame(doc, ctx, picture));
+      if (first || last) {
+        const h1 = node(doc, 'h1', 'cv-personal-hero__name');
+        if (first) h1.appendChild(node(doc, 'span', 'cv-fn', first));
+        if (last) h1.appendChild(node(doc, 'span', 'cv-ln', last));
+        box.appendChild(h1);
+      }
+      if (motto) box.appendChild(node(doc, 'p', 'cv-personal-hero__motto', motto));
+      if (contacts.length) {
+        box.appendChild(node(doc, 'h2', 'cv-sidebar-contact-title', ctx.t('contact')));
+        const list = node(doc, 'div', 'cv-sidebar-contact-list');
+        contacts.forEach((item) => {
+          const row = node(doc, 'div', 'cv-sidebar-contact-item');
+          row.appendChild(svgIcon(doc, item.icon));
+          const val = node(doc, 'span');
+          val.appendChild(item.node);
+          row.appendChild(val);
+          list.appendChild(row);
+        });
+        box.appendChild(list);
+      }
+      if (hasAbout) {
+        const about = node(doc, 'div', 'cv-sidebar-about');
+        const label = node(doc, 'div', 'cv-detail__label', ctx.t('aboutMe'));
+        const rich = node(doc, 'div', 'cv-rich');
+        rich.appendChild(sanitizeRich(doc, personal.personalDescription));
+        about.appendChild(label);
+        about.appendChild(rich);
+        box.appendChild(about);
+      }
+      return [makeSection(doc, 'personal-information', '', [box])];
+    }
+
+    if (tpl === 'modern') {
+      const sections = [];
+      const header = node(doc, 'header', 'cv-modern-header cv-block');
+      if (picture) header.appendChild(createPhotoFrame(doc, ctx, picture));
+      const info = node(doc, 'div', 'cv-modern-header__info');
+      if (first || last) info.appendChild(node(doc, 'h1', 'cv-personal-hero__name', [first, last].filter(Boolean).join(' ')));
+      if (contacts.length) {
+        const list = node(doc, 'div', 'cv-modern-details');
+        contacts.forEach((item) => {
+          const row = node(doc, 'span', 'cv-modern-detail');
+          row.appendChild(svgIcon(doc, item.icon));
+          row.appendChild(item.node);
+          list.appendChild(row);
+        });
+        info.appendChild(list);
+      }
+      header.appendChild(info);
+      sections.push(makeSection(doc, 'personal-information', '', [header]));
+
+      if (motto) {
+        const posBlock = node(doc, 'div', 'cv-entry cv-block');
+        posBlock.appendChild(node(doc, 'p', 'cv-rich', motto));
+        sections.push(makeSection(doc, 'personal-position', ctx.t('position'), [posBlock]));
+      }
+      if (hasAbout) {
+        const aboutBlock = node(doc, 'div', 'cv-entry cv-block');
+        const rich = markSplit(node(doc, 'div', 'cv-rich'));
+        rich.appendChild(sanitizeRich(doc, personal.personalDescription));
+        aboutBlock.appendChild(rich);
+        sections.push(makeSection(doc, 'personal-about', ctx.t('aboutMe'), [aboutBlock]));
+      }
+      return sections.filter(Boolean);
+    }
+
+    /* Template 4: timeline / editorial */
+    const sections = [];
+    const header = node(doc, 'header', 'cv-timeline-header cv-block');
+    const photoSlot = node(doc, 'div', 'cv-timeline-header__photo-slot');
+    if (picture) photoSlot.appendChild(createPhotoFrame(doc, ctx, picture));
+    header.appendChild(photoSlot);
+    const info = node(doc, 'div', 'cv-timeline-header__info');
+    if (first || last) info.appendChild(node(doc, 'h1', 'cv-personal-hero__name', [first, last].filter(Boolean).join(' ')));
+    if (motto) info.appendChild(node(doc, 'p', 'cv-personal-hero__motto', motto));
+    if (contacts.length) {
+      const list = node(doc, 'div', 'cv-modern-details');
+      contacts.forEach((item) => {
+        const row = node(doc, 'span', 'cv-modern-detail');
+        row.appendChild(svgIcon(doc, item.icon));
+        row.appendChild(item.node);
+        list.appendChild(row);
+      });
+      info.appendChild(list);
+    }
+    header.appendChild(info);
+    sections.push(makeSection(doc, 'personal-information', '', [header]));
+
+    if (hasAbout) {
+      const aboutEntry = createEntry(doc, ctx, '', '', '', 'cv-personal-about');
+      const rich = markSplit(node(doc, 'div', 'cv-rich'));
+      rich.appendChild(sanitizeRich(doc, personal.personalDescription));
+      entryBodyTarget(aboutEntry).appendChild(rich);
+      sections.push(makeSection(doc, 'personal-about', ctx.t('aboutMe'), [aboutEntry]));
+    }
+    return sections.filter(Boolean);
+  }
+
+  function entryBodyTarget(entry) {
+    return entry.querySelector('.cv-entry__main') || entry;
+  }
+
+  /* Unified entry factory producing exact Europass layout per template */
+  function createEntry(doc, ctx, title, date, subtitle, className, dateLineLocation) {
+    const tpl = ctx.templateName;
+    const entry = node(doc, 'article', 'cv-entry cv-block' + (className ? ' ' + className : ''));
+
+    if (tpl === 'timeline') {
+      const aside = node(doc, 'div', 'cv-entry__aside');
+      if (date) aside.textContent = '[ ' + date + ' ]';
+      const main = node(doc, 'div', 'cv-entry__main');
+      entry.appendChild(aside);
+      entry.appendChild(main);
+      if (title || subtitle) {
+        const header = node(doc, 'header', 'cv-entry__header');
+        if (title) header.appendChild(node(doc, 'h3', 'cv-entry__title', title));
+        if (subtitle) {
+          const subLine = [subtitle, dateLineLocation].filter(Boolean).join(' — ');
+          header.appendChild(node(doc, 'div', 'cv-entry__subtitle', subLine));
+        }
+        main.appendChild(header);
+      }
+      return entry;
+    }
+
+    if (tpl === 'classic') {
+      if (title || date || subtitle) {
+        const header = node(doc, 'header', 'cv-entry__header');
+        const dateParts = [date, dateLineLocation].filter(Boolean);
+        if (dateParts.length) header.appendChild(node(doc, 'div', 'cv-entry__date-line', dateParts.join(' – ')));
+        if (title || subtitle) {
+          const row = node(doc, 'div', 'cv-entry__title-row');
+          if (title) row.appendChild(node(doc, 'h3', 'cv-entry__title', title));
+          if (subtitle) row.appendChild(node(doc, 'span', 'cv-entry__subtitle-inline', (title ? ' – ' : '') + subtitle));
+          header.appendChild(row);
+        }
+        entry.appendChild(header);
+      }
+      return entry;
+    }
+
+    if (tpl === 'sidebar') {
+      if (title || date || subtitle) {
+        const header = node(doc, 'header', 'cv-entry__header');
+        const dateParts = [date, dateLineLocation].filter(Boolean);
+        if (dateParts.length) header.appendChild(node(doc, 'div', 'cv-entry__date-line', dateParts.join(' • ')));
+        if (title) header.appendChild(node(doc, 'h3', 'cv-entry__title', title));
+        if (subtitle) header.appendChild(node(doc, 'div', 'cv-entry__subtitle', subtitle));
+        entry.appendChild(header);
+      }
+      return entry;
+    }
+
+    /* modern (cv-3) */
+    if (title || date || subtitle) {
+      const header = node(doc, 'header', 'cv-entry__header');
+      if (title || date) {
+        const row = node(doc, 'div', 'cv-entry__title-row');
+        if (title) row.appendChild(node(doc, 'h3', 'cv-entry__title', title));
+        if (date) row.appendChild(node(doc, 'span', 'cv-entry__date', date));
+        header.appendChild(row);
+      }
+      const subParts = [subtitle, dateLineLocation].filter(Boolean);
+      if (subParts.length) header.appendChild(node(doc, 'div', 'cv-entry__subtitle', subParts.join(' - ')));
+      entry.appendChild(header);
+    }
+    return entry;
+  }
+
+  function addInlineMeta(entry, doc, pairs) {
+    const valid = pairs.filter((pair) => pair && hasContent(pair.value));
+    if (!valid.length) return;
+    const target = entryBodyTarget(entry);
+    const bar = markSplit(node(doc, 'div', 'cv-meta-inline'));
+    valid.forEach((pair) => {
+      const item = node(doc, 'span', 'cv-meta-inline__item');
+      item.appendChild(node(doc, 'strong', '', pair.label + ': '));
+      if (pair.value && pair.value.nodeType) item.appendChild(pair.value);
+      else item.appendChild(doc.createTextNode(valueText(pair.value)));
+      bar.appendChild(item);
+    });
+    target.appendChild(bar);
+  }
+
+  function metaList(entry, doc, className) {
+    const target = entryBodyTarget(entry);
+    let list = Array.from(target.children).find((child) => child.classList.contains('cv-meta-list'));
+    if (!list) {
+      list = markSplit(node(doc, 'div', 'cv-meta-list' + (className ? ' ' + className : '')));
+      target.appendChild(list);
+    }
+    return list;
+  }
+
+  function addMeta(entry, doc, label, value, className) {
+    if (value && value.nodeType) {
+      if (!value.textContent.trim()) return;
+    } else if (!hasContent(value)) return;
+    const row = node(doc, 'div', 'cv-meta' + (className ? ' ' + className : ''));
+    row.appendChild(node(doc, 'span', 'cv-meta__label', label));
+    const content = node(doc, 'span', 'cv-meta__value');
+    if (value && value.nodeType) content.appendChild(value);
+    else content.textContent = valueText(value);
+    row.appendChild(content);
+    metaList(entry, doc).appendChild(row);
+  }
+
+  function addRich(entry, doc, label, html) {
+    if (!hasContent(html)) return;
+    const rich = markSplit(node(doc, 'div', 'cv-rich'));
+    rich.appendChild(sanitizeRich(doc, html));
+    if (!rich.textContent.trim() && !rich.querySelector('br')) return;
+    const detail = node(doc, 'div', 'cv-detail');
+    if (label) detail.appendChild(node(doc, 'div', 'cv-detail__label', label));
+    detail.appendChild(rich);
+    entryBodyTarget(entry).appendChild(detail);
+  }
+
+  function addLinks(entry, doc, ctx) {
+    const seen = new Set();
+    const items = [];
+    for (let index = 3; index < arguments.length; index += 1) {
+      asArray(arguments[index]).forEach((item) => {
+        if (!hasContent(item)) return;
+        const url = typeof item === 'string' ? item : firstText(item && (item.url || item.href), item && item.value);
+        const label = typeof item === 'string' ? item : firstText(item && item.label, item && item.title, url);
+        const key = (url || label).trim();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          items.push(item);
+        }
+      });
+    }
+    if (!items.length) return;
+    const detail = node(doc, 'div', 'cv-detail cv-detail--links');
+    detail.appendChild(node(doc, 'div', 'cv-detail__label', ctx.t('links')));
+    const list = markSplit(node(doc, 'div', 'cv-link-list'));
+    items.forEach((item) => {
+      const wrapper = node(doc, 'div', 'cv-link-list__item');
+      wrapper.appendChild(linkNode(doc, item, ctx.t('links')));
+      list.appendChild(wrapper);
+    });
+    detail.appendChild(list);
+    entryBodyTarget(entry).appendChild(detail);
+  }
+
+  function makeSection(doc, id, title, blocks, className) {
+    const usable = blocks.filter(Boolean);
+    if (!usable.length) return null;
+    const section = node(doc, 'section', 'cv-section cv-section--' + id + (className ? ' ' + className : ''));
+    section.setAttribute('data-cv-section', id);
+    if (title) {
+      const header = node(doc, 'header', 'cv-section__header');
+      header.appendChild(node(doc, 'h2', 'cv-section__title', title));
+      header.appendChild(node(doc, 'span', 'cv-section__rule'));
+      section.appendChild(header);
+    }
+    const body = node(doc, 'div', 'cv-section__body');
+    usable.forEach((block) => body.appendChild(block));
+    section.appendChild(body);
+    return section;
   }
 
   function buildWorkEntry(doc, ctx, record, grouped) {
@@ -434,18 +679,23 @@
     const work = record.workExperience || record;
     const occupation = firstText(work.occupation, work.title, record.title, employer.employer);
     const organisation = valueText(employer.employer || record.employer);
-    const department = valueText(employer.organisationDepartment);
-    const entry = createEntry(doc, occupation, ctx.range(work.startDate, work.endDate, work.ongoing),
-      organisation, grouped ? 'cv-entry--grouped' : 'cv-entry--solid');
-    if (department) addMeta(entry, doc, ctx.t('organisationDepartment'), department);
-    if (employer.organisationBusinessSector) addMeta(entry, doc, ctx.t('organisationBusinessSector'), employer.organisationBusinessSector);
-    const address = formatAddress(employer.organisationAddress || work.location);
-    if (address) addMeta(entry, doc, ctx.t('location'), address);
+    const cityCountry = formatCityCountry(employer.organisationAddress || work.location);
+    const entry = createEntry(doc, ctx, occupation, ctx.range(work.startDate, work.endDate, work.ongoing),
+      organisation, grouped ? 'cv-entry--grouped' : 'cv-entry--solid', cityCountry);
+    const fullAddress = formatAddress(employer.organisationAddress || work.location);
+    const metaPairs = [];
+    if (employer.organisationDepartment) metaPairs.push({ label: ctx.t('organisationDepartment'), value: employer.organisationDepartment });
+    if (employer.organisationBusinessSector) metaPairs.push({ label: ctx.t('organisationBusinessSector'), value: employer.organisationBusinessSector });
+    if (fullAddress && fullAddress !== cityCountry) metaPairs.push({ label: ctx.t('address'), value: fullAddress });
     if (employer.organisationContactEmail) {
       const email = valueText(employer.organisationContactEmail);
-      addMeta(entry, doc, ctx.t('organisationEmail'), contactValue(doc, email, 'mailto:' + email));
+      metaPairs.push({ label: ctx.t('organisationEmail'), value: contactValue(doc, email, 'mailto:' + email) });
     }
-    addRich(entry, doc, ctx.t('mainActivities'), work.mainActivities || work.description);
+    addInlineMeta(entry, doc, metaPairs);
+    if (ctx.templateName === 'classic' && (metaPairs.length || hasContent(work.mainActivities || work.description))) {
+      entryBodyTarget(entry).appendChild(node(doc, 'div', 'cv-employer-divider'));
+    }
+    addRich(entry, doc, ctx.templateName === 'classic' ? '' : ctx.t('mainActivities'), work.mainActivities || work.description);
     addLinks(entry, doc, ctx, work.links,
       employer.organisationWebsite ? { url: employer.organisationWebsite, label: ctx.t('website') } : null);
     return occupation || organisation || entry.children.length ? entry : null;
@@ -480,19 +730,22 @@
 
   function buildEducation(doc, ctx, cv) {
     const blocks = asArray(cv.profile.educationTrainings).filter(hasContent).map((record) => {
-      const entry = createEntry(doc, firstText(record.qualification, record.title),
-        ctx.range(record.startDate, record.endDate, record.ongoing), valueText(record.organisationName), 'cv-entry--education');
-      addMeta(entry, doc, ctx.t('studyFields'), valueText(record.studyFields));
-      addMeta(entry, doc, ctx.t('location'), [valueText(record.city), valueText(record.country)].filter(Boolean).join(', '));
-      addMeta(entry, doc, ctx.t('eqf'), record.eqf);
-      addMeta(entry, doc, ctx.t('finalGrade'), record.finalGrade);
-      addMeta(entry, doc, ctx.t('thesis'), record.thesis);
-      addMeta(entry, doc, ctx.t('nationalClassification'), record.nationalClassification);
+      const location = [valueText(record.city), valueText(record.country)].filter(Boolean).join(', ');
+      const entry = createEntry(doc, ctx, firstText(record.qualification, record.title),
+        ctx.range(record.startDate, record.endDate, record.ongoing), valueText(record.organisationName),
+        'cv-entry--education', location);
       const credits = [valueText(record.numberOfCredits), valueText(record.typeOfCredits)].filter(Boolean).join(' ');
-      addMeta(entry, doc, ctx.t('credits'), credits);
-      addMeta(entry, doc, ctx.t('validUntil'), ctx.date(record.validUntil));
-      addMeta(entry, doc, ctx.t('learningMode'), record.learningMode);
-      addRich(entry, doc, ctx.t('description'), record.description);
+      addInlineMeta(entry, doc, [
+        { label: ctx.t('studyFields'), value: valueText(record.studyFields) },
+        { label: ctx.t('eqf'), value: record.eqf },
+        { label: ctx.t('finalGrade'), value: record.finalGrade },
+        { label: ctx.t('credits'), value: credits },
+        { label: ctx.t('learningMode'), value: record.learningMode },
+        { label: ctx.t('thesis'), value: record.thesis },
+        { label: ctx.t('nationalClassification'), value: record.nationalClassification },
+        { label: ctx.t('validUntil'), value: ctx.date(record.validUntil) }
+      ]);
+      addRich(entry, doc, '', record.description);
       addLinks(entry, doc, ctx, record.links, record.website ? { url: record.website, label: ctx.t('website') } : null);
       return entry;
     });
@@ -504,68 +757,111 @@
     const blocks = [];
     const native = asArray(skills.nativeLanguages).map((item) => firstText(item && item.language, item)).filter(Boolean);
     if (native.length) {
-      const entry = createEntry(doc, ctx.t('motherTongue'), '', '', 'cv-language-native');
-      const list = markSplit(node(doc, 'div', 'cv-chip-list'));
-      native.forEach((language) => list.appendChild(node(doc, 'span', 'cv-chip', language)));
-      entry.appendChild(list);
+      const entry = createEntry(doc, ctx, '', '', '', 'cv-language-native');
+      const row = node(doc, 'div', 'cv-language-native-row');
+      row.appendChild(node(doc, 'span', 'cv-language-native-label', ctx.t('motherTongue') + ':'));
+      row.appendChild(node(doc, 'span', 'cv-language-native-values', native.join(' | ')));
+      entryBodyTarget(entry).appendChild(row);
       blocks.push(entry);
     }
+
     const others = asArray(skills.otherLanguages).filter(hasContent);
     if (others.length) {
-      const entry = createEntry(doc, ctx.t('otherLanguages'), '', '', 'cv-language-table-entry');
-      const table = node(doc, 'table', 'cv-language-table');
-      table.appendChild(node(doc, 'caption', 'cv-table-caption', ctx.t('cefr')));
-      const head = node(doc, 'thead');
-      const first = node(doc, 'tr');
-      const languageHeader = node(doc, 'th', '', ctx.t('language'));
-      languageHeader.rowSpan = 2;
-      languageHeader.scope = 'col';
-      first.appendChild(languageHeader);
-      const understanding = node(doc, 'th', '', ctx.t('understanding'));
-      understanding.colSpan = 2;
-      understanding.scope = 'colgroup';
-      first.appendChild(understanding);
-      const speaking = node(doc, 'th', '', ctx.t('speaking'));
-      speaking.colSpan = 2;
-      speaking.scope = 'colgroup';
-      first.appendChild(speaking);
-      const writing = node(doc, 'th', '', ctx.t('writing'));
-      writing.rowSpan = 2;
-      writing.scope = 'col';
-      first.appendChild(writing);
-      head.appendChild(first);
-      const second = node(doc, 'tr');
-      ['listening', 'reading', 'spokenInteraction', 'spokenProduction'].forEach((key) => {
-        const cell = node(doc, 'th', '', ctx.t(key));
-        cell.scope = 'col';
-        second.appendChild(cell);
-      });
-      head.appendChild(second);
-      table.appendChild(head);
-      const body = markSplit(node(doc, 'tbody'));
-      others.forEach((record) => {
-        const row = node(doc, 'tr');
-        row.appendChild(node(doc, 'th', '', firstText(record.language, record.name)));
-        ['listening', 'reading', 'spokenInteraction', 'spokenProduction', 'writing'].forEach((key) => {
-          row.appendChild(node(doc, 'td', '', valueText(record[key]) || '—'));
+      if (ctx.templateName === 'sidebar') {
+        const entry = createEntry(doc, ctx, ctx.t('otherLanguages'), '', '', 'cv-language-rows-entry');
+        const list = markSplit(node(doc, 'div', 'cv-lang-rows'));
+        others.forEach((record) => {
+          const item = node(doc, 'div', 'cv-lang-row');
+          item.appendChild(node(doc, 'div', 'cv-lang-row__name', firstText(record.language, record.name)));
+          const grid = node(doc, 'div', 'cv-lang-row__grid');
+          ['listening', 'reading', 'spokenInteraction', 'spokenProduction', 'writing'].forEach((key) => {
+            const cell = node(doc, 'div', 'cv-lang-cell');
+            cell.appendChild(node(doc, 'span', 'cv-lang-cell__label', ctx.t(key)));
+            cell.appendChild(node(doc, 'span', 'cv-lang-cell__level', valueText(record[key]) || '—'));
+            grid.appendChild(cell);
+          });
+          item.appendChild(grid);
+          list.appendChild(item);
         });
-        body.appendChild(row);
-      });
-      table.appendChild(body);
-      entry.appendChild(table);
-      blocks.push(entry);
+        entryBodyTarget(entry).appendChild(list);
+        blocks.push(entry);
+      } else if (ctx.templateName === 'modern') {
+        const entry = createEntry(doc, ctx, ctx.t('otherLanguages'), '', '', 'cv-language-grid-entry');
+        const grid = markSplit(node(doc, 'div', 'cv-lang-grid'));
+        others.forEach((record) => {
+          const card = node(doc, 'div', 'cv-lang-card');
+          card.appendChild(node(doc, 'div', 'cv-lang-card__name', firstText(record.language, record.name)));
+          const levels = node(doc, 'div', 'cv-lang-card__levels');
+          ['listening', 'reading', 'writing', 'spokenProduction', 'spokenInteraction'].forEach((key) => {
+            const item = node(doc, 'span');
+            item.appendChild(doc.createTextNode(ctx.t(key) + ': '));
+            item.appendChild(node(doc, 'strong', '', valueText(record[key]) || '—'));
+            levels.appendChild(item);
+          });
+          card.appendChild(levels);
+          grid.appendChild(card);
+        });
+        entryBodyTarget(entry).appendChild(grid);
+        blocks.push(entry);
+      } else {
+        /* Classic & Timeline use the authentic striped Europass CEFR table */
+        const entry = createEntry(doc, ctx, ctx.t('otherLanguages'), '', '', 'cv-language-table-entry');
+        const table = node(doc, 'table', 'cv-language-table');
+        table.appendChild(node(doc, 'caption', 'cv-table-caption', ctx.t('cefr')));
+        const head = node(doc, 'thead');
+        const first = node(doc, 'tr');
+        const languageHeader = node(doc, 'th', '', '');
+        languageHeader.rowSpan = 2;
+        languageHeader.scope = 'col';
+        first.appendChild(languageHeader);
+        const understanding = node(doc, 'th', '', ctx.t('understanding'));
+        understanding.colSpan = 2;
+        understanding.scope = 'colgroup';
+        first.appendChild(understanding);
+        const speaking = node(doc, 'th', '', ctx.t('speaking'));
+        speaking.colSpan = 2;
+        speaking.scope = 'colgroup';
+        first.appendChild(speaking);
+        const writing = node(doc, 'th', '', ctx.t('writing'));
+        writing.rowSpan = 2;
+        writing.scope = 'col';
+        first.appendChild(writing);
+        head.appendChild(first);
+        const second = node(doc, 'tr');
+        ['listening', 'reading', 'spokenInteraction', 'spokenProduction'].forEach((key) => {
+          const cell = node(doc, 'th', '', ctx.t(key));
+          cell.scope = 'col';
+          second.appendChild(cell);
+        });
+        head.appendChild(second);
+        table.appendChild(head);
+        const body = markSplit(node(doc, 'tbody'));
+        others.forEach((record) => {
+          const row = node(doc, 'tr');
+          row.appendChild(node(doc, 'th', '', firstText(record.language, record.name)));
+          ['listening', 'reading', 'spokenInteraction', 'spokenProduction', 'writing'].forEach((key) => {
+            row.appendChild(node(doc, 'td', '', valueText(record[key]) || '—'));
+          });
+          body.appendChild(row);
+        });
+        table.appendChild(body);
+        entryBodyTarget(entry).appendChild(table);
+        blocks.push(entry);
+      }
     }
+
     if (skills.showGuidanceLevelSentence !== false && others.length) {
-      const note = node(doc, 'p', 'cv-language-note cv-block', ctx.t('languageNote'));
+      const note = createEntry(doc, ctx, '', '', '', 'cv-language-note-entry');
+      entryBodyTarget(note).appendChild(node(doc, 'p', 'cv-language-note', ctx.t('languageNote')));
       blocks.push(note);
     }
     return makeSection(doc, 'language', ctx.t('languageSkills'), blocks);
   }
 
   function skillList(doc, skills) {
-    const list = markSplit(node(doc, 'div', 'cv-chip-list cv-skills-list'));
+    const list = markSplit(node(doc, 'div', 'cv-inline-list cv-skills-list'));
     asArray(skills).filter(hasContent).forEach((skill) => {
-      list.appendChild(node(doc, 'span', 'cv-chip cv-skill', firstText(skill && skill.label, skill)));
+      list.appendChild(node(doc, 'span', 'cv-inline-list__item cv-skill', firstText(skill && skill.label, skill)));
     });
     return list;
   }
@@ -574,13 +870,13 @@
     const skills = cv.profile.profileSkills || {};
     const blocks = [];
     if (asArray(skills.other).some(hasContent)) {
-      const entry = createEntry(doc, ctx.t('otherSkills'), '', '', 'cv-skill-group');
-      entry.appendChild(skillList(doc, skills.other));
+      const entry = createEntry(doc, ctx, ctx.t('otherSkills'), '', '', 'cv-skill-group');
+      entryBodyTarget(entry).appendChild(skillList(doc, skills.other));
       blocks.push(entry);
     }
     asArray(skills.groups).filter(hasContent).forEach((group) => {
-      const entry = createEntry(doc, firstText(group.name, group.title) || ctx.t('profileSkills'), '', '', 'cv-skill-group');
-      entry.appendChild(skillList(doc, group.skills || group.items));
+      const entry = createEntry(doc, ctx, firstText(group.name, group.title) || ctx.t('profileSkills'), '', '', 'cv-skill-group');
+      entryBodyTarget(entry).appendChild(skillList(doc, group.skills || group.items));
       blocks.push(entry);
     });
     return makeSection(doc, 'profile-skills', ctx.t('profileSkills'), blocks);
@@ -591,19 +887,19 @@
     const blocks = [];
     const licences = asArray(driving.licences).filter(hasContent);
     if (licences.length) {
-      const entry = createEntry(doc, '', '', '', 'cv-driving-licences');
+      const entry = createEntry(doc, ctx, '', '', '', 'cv-driving-licences');
       const list = markSplit(node(doc, 'div', 'cv-chip-list cv-driving-list'));
       licences.forEach((licence) => {
         const label = firstText(licence && licence.category, licence && licence.licence, licence);
         const valid = licence && typeof licence === 'object' ? ctx.date(licence.validUntil || licence.expiryDate) : '';
         list.appendChild(node(doc, 'span', 'cv-chip cv-driving-licence', [label, valid].filter(Boolean).join(' — ')));
       });
-      entry.appendChild(list);
+      entryBodyTarget(entry).appendChild(list);
       blocks.push(entry);
     }
     if (hasContent(driving.custom)) {
-      const custom = createEntry(doc, '', '', '', 'cv-driving-custom');
-      addRich(custom, doc, ctx.t('description'), driving.custom);
+      const custom = createEntry(doc, ctx, '', '', '', 'cv-driving-custom');
+      addRich(custom, doc, '', driving.custom);
       blocks.push(custom);
     }
     return makeSection(doc, 'driving-licence', ctx.t('drivingLicence'), blocks);
@@ -612,40 +908,39 @@
   function buildStandard(doc, ctx, cv, id, key) {
     const title = ctx.t(key);
     const blocks = asArray(cv.profile[key]).filter(hasContent).map((record) => {
-      let recordTitle = firstText(record.title, record.qualification, record.name);
-      let subtitle = firstText(record.institution, record.organisationName, record.awardingInstitution,
+      const recordTitle = firstText(record.title, record.qualification, record.name);
+      const subtitle = firstText(record.institution, record.organisationName, record.awardingInstitution,
         record.issuingOrganisation, record.role);
       let date = '';
       if (record.date) date = ctx.date(record.date);
       else if (record.year) date = ctx.date(record.year);
       else date = ctx.range(record.startDate, record.endDate, record.ongoing);
-      const entry = createEntry(doc, recordTitle, date, subtitle, 'cv-entry--' + id);
+      const location = record.location || [valueText(record.city), valueText(record.country)].filter(Boolean).join(', ');
+      const entry = createEntry(doc, ctx, recordTitle, date, subtitle, 'cv-entry--' + id, location);
 
       if (key === 'certifications') {
-        addMeta(entry, doc, ctx.t('learningMode'), record.learningMode);
+        addInlineMeta(entry, doc, [{ label: ctx.t('learningMode'), value: record.learningMode }]);
       } else if (key === 'publications') {
-        addMeta(entry, doc, ctx.t('authors'), record.authors);
-        addMeta(entry, doc, ctx.t('journalConference'), record.journalConference);
-        addMeta(entry, doc, ctx.t('volumeIssuePages'), record.volumeIssuePages);
-        addMeta(entry, doc, ctx.t('publisher'), record.publisher);
-        addMeta(entry, doc, ctx.t('reference'), record.reference);
-        addMeta(entry, doc, ctx.t('doi'), record.doi);
+        addInlineMeta(entry, doc, [
+          { label: ctx.t('authors'), value: record.authors },
+          { label: ctx.t('journalConference'), value: record.journalConference },
+          { label: ctx.t('volumeIssuePages'), value: record.volumeIssuePages },
+          { label: ctx.t('publisher'), value: record.publisher },
+          { label: ctx.t('reference'), value: record.reference },
+          { label: ctx.t('doi'), value: record.doi }
+        ]);
       } else if (key === 'recommendations') {
-        if (record.email) {
-          const email = valueText(record.email);
-          addMeta(entry, doc, ctx.t('email'), contactValue(doc, email, 'mailto:' + email));
-        }
-        if (record.phone) addMeta(entry, doc, ctx.t('phone'), record.phone);
+        addInlineMeta(entry, doc, [
+          { label: ctx.t('email'), value: record.email ? contactValue(doc, valueText(record.email), 'mailto:' + valueText(record.email)) : '' },
+          { label: ctx.t('phone'), value: record.phone }
+        ]);
       } else if (key === 'projects') {
-        addMeta(entry, doc, ctx.t('role'), record.role);
-        addMeta(entry, doc, ctx.t('organisation'), record.organisation || record.institution);
+        addInlineMeta(entry, doc, [
+          { label: ctx.t('role'), value: record.role },
+          { label: ctx.t('organisation'), value: record.organisation || record.institution }
+        ]);
       }
-
-      if (record.location) addMeta(entry, doc, ctx.t('location'), record.location);
-      if (record.city || record.country) {
-        addMeta(entry, doc, ctx.t('location'), [valueText(record.city), valueText(record.country)].filter(Boolean).join(', '));
-      }
-      addRich(entry, doc, ctx.t('description'), record.description || record.content);
+      addRich(entry, doc, '', record.description || record.content);
       addLinks(entry, doc, ctx, record.links, record.doi && /^https?:/i.test(valueText(record.doi)) ? record.doi : null);
       return entry;
     });
@@ -656,10 +951,9 @@
     const sections = [];
     asArray(cv.profile.customSections).filter(hasContent).forEach((custom) => {
       const blocks = asArray(custom.records).filter(hasContent).map((record) => {
-        const entry = createEntry(doc, firstText(record.title, record.name),
-          ctx.range(record.startDate, record.endDate, record.ongoing), valueText(record.subtitle), 'cv-entry--custom');
-        if (record.location) addMeta(entry, doc, ctx.t('location'), record.location);
-        addRich(entry, doc, ctx.t('description'), record.content || record.description);
+        const entry = createEntry(doc, ctx, firstText(record.title, record.name),
+          ctx.range(record.startDate, record.endDate, record.ongoing), valueText(record.subtitle), 'cv-entry--custom', record.location);
+        addRich(entry, doc, '', record.content || record.description);
         addLinks(entry, doc, ctx, record.links);
         return entry;
       });
@@ -672,10 +966,12 @@
   function buildClosing(doc, ctx, cv) {
     const closing = cv.template && cv.template.closingStatement;
     if (!closing) return null;
-    const entry = createEntry(doc, '', '', '', 'cv-closing');
+    const entry = createEntry(doc, ctx, '', '', '', 'cv-closing');
     addRich(entry, doc, '', closing.statement || ctx.t('defaultStatement'));
-    addMeta(entry, doc, ctx.t('place'), closing.place);
-    addMeta(entry, doc, ctx.t('date'), ctx.date(closing.date));
+    addInlineMeta(entry, doc, [
+      { label: ctx.t('place'), value: closing.place },
+      { label: ctx.t('date'), value: ctx.date(closing.date) }
+    ]);
     const signature = safeImage(closing.signature);
     if (signature) {
       const frame = node(doc, 'div', 'cv-signature');
@@ -687,7 +983,7 @@
       const personal = cv.profile.personalInformation || {};
       const name = [personal.firstName, personal.lastName].map(valueText).filter(Boolean).join(' ');
       frame.appendChild(node(doc, 'div', 'cv-signature__caption', ctx.t('signatureName') + (name ? ': ' + name : '')));
-      entry.appendChild(frame);
+      entryBodyTarget(entry).appendChild(frame);
     }
     return makeSection(doc, 'closing-statement', ctx.t('closingStatement'), [entry], 'cv-section--closing');
   }
@@ -700,8 +996,11 @@
     const sorted = structure.map((item, index) => {
       const raw = typeof item === 'string' ? item : item && item.section;
       const id = SECTION_ALIASES[raw] || raw;
-      return { id: id, enabled: typeof item === 'object' ? item.enabled !== false : true,
-        order: item && typeof item === 'object' && Number.isFinite(Number(item.order)) ? Number(item.order) : index };
+      return {
+        id: id,
+        enabled: typeof item === 'object' ? item.enabled !== false : true,
+        order: item && typeof item === 'object' && Number.isFinite(Number(item.order)) ? Number(item.order) : index
+      };
     }).filter((item) => valid.has(item.id)).sort((a, b) => a.order - b.order);
     const result = [];
     sorted.forEach((item) => {
@@ -800,7 +1099,7 @@
     return childrenFit && region.scrollHeight <= region.clientHeight + 1;
   }
 
-  function createPaginator(ensurePage, regionName) {
+  function createPaginator(ensurePage, regionName, ctx) {
     let pageIndex = -1;
     let region = null;
     let section = null;
@@ -824,7 +1123,7 @@
       if (continued) {
         const title = section.querySelector('.cv-section__title');
         if (title) {
-          const badge = node(section.ownerDocument, 'span', 'cv-section__continuation', ' (' + title.ownerDocument.defaultView.FolioI18n.t(section.lang || 'en', 'continued') + ')');
+          const badge = node(section.ownerDocument, 'span', 'cv-section__continuation', ' (' + ctx.t('continued') + ')');
           title.appendChild(badge);
         }
       }
@@ -835,6 +1134,21 @@
       const source = sourceSection;
       newPage();
       appendSectionShell(source, continued);
+    }
+
+    /* Try fitting header + at least the first split item on the current page before breaking */
+    function canSplitInCurrentRegion(sourceBlock) {
+      const queue = prepareSplitItems(sourceBlock);
+      if (queue.length < 2) return false;
+      const probe = sourceBlock.cloneNode(true);
+      splitContainers(probe).forEach((c) => { c.replaceChildren(); });
+      const firstContainer = splitContainers(probe).find((c) => c.getAttribute('data-cv-split-key') === queue[0].key);
+      if (!firstContainer) return false;
+      firstContainer.appendChild(queue[0].node.cloneNode(true));
+      body.appendChild(probe);
+      const fits = regionFits(region);
+      probe.remove();
+      return fits;
     }
 
     function fragmentBlock(sourceBlock) {
@@ -925,6 +1239,11 @@
             continue;
           }
           block.remove();
+          if (canSplitInCurrentRegion(blocks[index])) {
+            fragmentBlock(blocks[index]);
+            index += 1;
+            continue;
+          }
           if (body.children.length) {
             startContinuation(true);
             continue;
@@ -944,7 +1263,10 @@
   }
 
   function makeBrand(doc, ctx) {
-    const brand = node(doc, 'span', 'cv-brand', ctx.t('appName'));
+    const brand = node(doc, 'span', 'cv-brand');
+    const mark = node(doc, 'span', 'cv-brand-mark', 'OP');
+    brand.appendChild(mark);
+    brand.appendChild(doc.createTextNode(ctx.t('appName')));
     brand.setAttribute('aria-label', ctx.t('appName'));
     return brand;
   }
@@ -980,8 +1302,6 @@
         const sidebar = node(doc, 'div', 'cv-page__sidebar');
         sidebar.setAttribute('aria-hidden', 'true');
         page.appendChild(sidebar);
-        const sideRunning = node(doc, 'div', 'cv-sidebar__running', fullName);
-        page.appendChild(sideRunning);
         const side = node(doc, 'aside', 'cv-flow cv-flow--side');
         side.setAttribute('data-cv-region', 'side');
         page.appendChild(side);
@@ -1057,17 +1377,17 @@
     try {
       const factory = createPageFactory(doc, ctx, cv, stage);
       const paginators = {
-        main: createPaginator(factory.ensure, 'main'),
-        side: createPaginator(factory.ensure, 'side')
+        main: createPaginator(factory.ensure, 'main', ctx),
+        side: createPaginator(factory.ensure, 'side', ctx)
       };
       const preference = cv.profile.preference || {};
-      const sidebarSections = new Set(['personal-information', 'language', 'profile-skills', 'driving-licence', 'hobbies-interests']);
+      /* Sidebar (cv-semi-formal) puts personal details + contact in left sidebar, and ALL other sections in main right column */
       orderedSections(preference).forEach((id) => {
         const sectionDefinition = SECTIONS.find((item) => item[0] === id);
         if (!sectionDefinition) return;
         const key = sectionDefinition[1];
         let sections = [];
-        if (id === 'personal-information') sections = [buildPersonal(doc, ctx, cv)];
+        if (id === 'personal-information') sections = buildPersonal(doc, ctx, cv);
         else if (id === 'work-experience') sections = [buildWork(doc, ctx, cv)];
         else if (id === 'education-training') sections = [buildEducation(doc, ctx, cv)];
         else if (id === 'language') sections = [buildLanguages(doc, ctx, cv)];
@@ -1075,7 +1395,7 @@
         else if (id === 'driving-licence') sections = [buildDriving(doc, ctx, cv)];
         else if (id === 'custom-section') sections = buildCustom(doc, ctx, cv);
         else sections = [buildStandard(doc, ctx, cv, id, key)];
-        const regionName = cv.template.templateName === 'sidebar' && sidebarSections.has(id) ? 'side' : 'main';
+        const regionName = cv.template.templateName === 'sidebar' && id === 'personal-information' ? 'side' : 'main';
         sections.filter(Boolean).forEach((section) => {
           section.setAttribute('lang', ctx.language);
           paginators[regionName].addSection(section);
