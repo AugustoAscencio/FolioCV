@@ -1,13 +1,16 @@
 {
-  "name": "FolioCV",
-  "short_name": "FolioCV",
-  "description": "A private, multilingual CV editor that works offline.",
-  "start_url": "./index.html#/library",
-  "scope": "./",
+  "name": "OpenPass CV",
+  "short_name": "OpenPass CV",
+  "description": "Free, open-source, offline-first Europass-compatible CV builder.",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#edf2f5",
-  "theme_color": "#123f67",
+  "background_color": "#f2f5f9",
+  "theme_color": "#003399",
   "icons": [
-    { "src": "assets/foliocv-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "assets/openpass-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }
